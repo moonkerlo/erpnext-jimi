@@ -258,6 +258,7 @@ class Item(Document):
 		self.validate_attributes_in_variants()
 		self.validate_stock_exists_for_template_item()
 		self.validate_attributes()
+		self.validate_color_specification()
 		self.validate_variant_attributes()
 		self.validate_variant_based_on_change()
 		self.validate_fixed_asset()
@@ -279,6 +280,74 @@ class Item(Document):
 
 		if not self.is_new():
 			self.old_item_group = frappe.db.get_value(self.doctype, self.name, "item_group")
+
+	def validate_color_specification(self):
+		"""Apply the Color Specification model to items and variants."""
+		color_attribute = next(
+			(attr.attribute_value for attr in self.get("attributes") or [] if attr.attribute == "Color"),
+			None,
+		)
+
+		if color_attribute:
+			color_spec = frappe.db.get_value(
+				"Color Specification",
+				color_attribute,
+				["name", "color_code", "color_family"],
+				as_dict=True,
+			)
+			if not color_spec:
+				frappe.throw(
+					_("Color Specification {0} does not exist for variant Color attribute.").format(
+						bold(color_attribute)
+					),
+					title=_("Invalid Color Attribute"),
+				)
+
+			# Keep the item fields in sync with the variant's Color attribute
+			self.custom_color_specification = color_spec.name
+			self.custom_color_code = color_spec.color_code
+			self.custom_color_family = color_spec.color_family
+
+		# Template items do not carry a color of their own
+		if self.has_variants:
+			return
+
+		if self.is_stock_item and self.item_group:
+			color_required = frappe.db.get_value("Item Group", self.item_group, "custom_color_required")
+			if color_required:
+				if not self.custom_color_specification:
+					frappe.throw(
+						_("Color Specification is mandatory for stock items in Item Group {0}.").format(
+							bold(self.item_group)
+						),
+						title=_("Color Specification Required"),
+					)
+
+				allowed_colors = frappe.get_all(
+					"Allowed Color",
+					filters={"parent": self.item_group, "parenttype": "Item Group"},
+					pluck="color_specification",
+				)
+				if allowed_colors and self.custom_color_specification not in allowed_colors:
+					frappe.throw(
+						_(
+							"Color Specification {0} is not permitted for Item Group {1}. Allowed colors: {2}"
+						).format(
+							bold(self.custom_color_specification),
+							bold(self.item_group),
+							", ".join(allowed_colors),
+						),
+						title=_("Disallowed Color Specification"),
+					)
+
+		if self.custom_color_specification and self.is_new():
+			if not frappe.db.get_value("Color Specification", self.custom_color_specification, "active"):
+				frappe.throw(
+					_("Color Specification {0} is inactive and cannot be selected for new items.").format(
+						bold(self.custom_color_specification)
+					),
+					title=_("Inactive Color Specification"),
+				)
 
 	def on_update(self):
 		from erpnext.stock.utils import clear_valuation_method_cache

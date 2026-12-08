@@ -1551,3 +1551,46 @@ function open_form(frm, doctype, child_doctype, parentfield) {
 		]);
 	});
 }
+
+frappe.ui.form.on("Item", {
+	refresh(frm) {
+		frm.trigger("update_color_query");
+	},
+
+	item_group(frm) {
+		frm.trigger("update_color_query");
+	},
+
+	update_color_query(frm) {
+		// Restrict the Color Specification picker to the colors allowed on the Item Group.
+		const apply_query = (filters) => {
+			frm.set_query("custom_color_specification", () => ({ filters }));
+		};
+
+		if (!frm.doc.item_group) {
+			apply_query({ active: 1 });
+			return;
+		}
+
+		frappe.call({
+			method: "frappe.client.get",
+			args: {
+				doctype: "Item Group",
+				name: frm.doc.item_group,
+			},
+			callback(r) {
+				const allowed = ((r.message && r.message.custom_allowed_colors) || []).map(
+					(row) => row.color_specification
+				);
+				apply_query(
+					allowed.length
+						? [
+								["Color Specification", "name", "in", allowed],
+								["Color Specification", "active", "=", 1],
+						  ]
+						: [["Color Specification", "active", "=", 1]]
+				);
+			},
+		});
+	},
+});
