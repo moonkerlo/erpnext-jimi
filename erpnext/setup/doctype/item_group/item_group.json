@@ -19,6 +19,9 @@
   "column_break_5",
   "defaults",
   "item_group_defaults",
+  "sb_color_mgmt",
+  "custom_color_required",
+  "custom_allowed_colors",
   "sec_break_taxes",
   "taxes",
   "lft",
@@ -85,6 +88,25 @@
    "fieldtype": "Table",
    "label": "Item Group Defaults",
    "options": "Item Default"
+  },
+  {
+   "fieldname": "sb_color_mgmt",
+   "fieldtype": "Section Break",
+   "label": "Color Specifications"
+  },
+  {
+   "default": "0",
+   "description": "Require a Color Specification on stock items in this group.",
+   "fieldname": "custom_color_required",
+   "fieldtype": "Check",
+   "label": "Color Required"
+  },
+  {
+   "description": "If set, only these colors can be used on items in this group.",
+   "fieldname": "custom_allowed_colors",
+   "fieldtype": "Table",
+   "label": "Allowed Colors",
+   "options": "Allowed Color"
   },
   {
    "fieldname": "sec_break_taxes",

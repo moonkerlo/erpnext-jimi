@@ -47,6 +47,11 @@
   "section_break_11",
   "brand",
   "description",
+  "sb_color_spec",
+  "custom_color_specification",
+  "custom_color_code",
+  "cb_color_spec",
+  "custom_color_family",
   "accounting",
   "section_break_wfkx",
   "item_defaults",
@@ -344,6 +349,36 @@
    "label": "Description",
    "oldfieldname": "description",
    "oldfieldtype": "Text"
+  },
+  {
+   "fieldname": "sb_color_spec",
+   "fieldtype": "Section Break",
+   "label": "Color Specification"
+  },
+  {
+   "description": "Link to the Color Specification master; also used by variants to stay in sync with their Color attribute.",
+   "fieldname": "custom_color_specification",
+   "fieldtype": "Link",
+   "label": "Color Specification",
+   "options": "Color Specification"
+  },
+  {
+   "fetch_from": "custom_color_specification.color_code",
+   "fieldname": "custom_color_code",
+   "fieldtype": "Data",
+   "label": "Color Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_color_spec",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fetch_from": "custom_color_specification.color_family",
+   "fieldname": "custom_color_family",
+   "fieldtype": "Data",
+   "label": "Color Family",
+   "read_only": 1
   },
   {
    "fieldname": "sb_barcodes",

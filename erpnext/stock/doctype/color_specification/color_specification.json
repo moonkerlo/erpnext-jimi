@@ -1,0 +1,202 @@
+{
+ "actions": [],
+ "allow_import": 1,
+ "autoname": "field:color_code",
+ "creation": "2026-12-08 21:30:00.000000",
+ "description": "Master record for a paint, ink or material colour used on items.",
+ "doctype": "DocType",
+ "document_type": "Setup",
+ "engine": "InnoDB",
+ "field_order": [
+  "color_code",
+  "color_name",
+  "short_code",
+  "display_color",
+  "pantone",
+  "cb_lab",
+  "lab_l",
+  "lab_a",
+  "lab_b",
+  "sb_classification",
+  "color_family",
+  "color_type",
+  "ink_formula",
+  "cb_status",
+  "active",
+  "customer_specific",
+  "customer_equivalent",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "color_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Color Code",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "color_name",
+   "fieldtype": "Data",
+   "in_global_search": 1,
+   "in_list_view": 1,
+   "label": "Color Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "short_code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Short Code"
+  },
+  {
+   "fieldname": "display_color",
+   "fieldtype": "Color",
+   "in_list_view": 1,
+   "label": "Display Color"
+  },
+  {
+   "fieldname": "pantone",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Pantone Equivalent"
+  },
+  {
+   "fieldname": "cb_lab",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "lab_l",
+   "fieldtype": "Float",
+   "label": "Lab L*",
+   "precision": "2"
+  },
+  {
+   "fieldname": "lab_a",
+   "fieldtype": "Float",
+   "label": "Lab a*",
+   "precision": "2"
+  },
+  {
+   "fieldname": "lab_b",
+   "fieldtype": "Float",
+   "label": "Lab b*",
+   "precision": "2"
+  },
+  {
+   "fieldname": "sb_classification",
+   "fieldtype": "Section Break",
+   "label": "Classification & Usage"
+  },
+  {
+   "default": "",
+   "fieldname": "color_family",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Color Family",
+   "options": "Black\nBlue\nRed\nGreen\nYellow\nOrange\nPurple\nWhite\nMetallic\nOther"
+  },
+  {
+   "default": "Material",
+   "fieldname": "color_type",
+   "fieldtype": "Select",
+   "label": "Color Type",
+   "options": "Material\nInk\nProduct"
+  },
+  {
+   "fieldname": "ink_formula",
+   "fieldtype": "Data",
+   "label": "Ink Formula Code"
+  },
+  {
+   "fieldname": "cb_status",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "fieldname": "active",
+   "fieldtype": "Check",
+   "in_standard_filter": 1,
+   "label": "Active"
+  },
+  {
+   "default": "0",
+   "fieldname": "customer_specific",
+   "fieldtype": "Check",
+   "label": "Customer Specific"
+  },
+  {
+   "fieldname": "customer_equivalent",
+   "fieldtype": "Small Text",
+   "label": "Customer Equivalent"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "icon": "fa fa-tint",
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-12-08 21:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Stock",
+ "name": "Color Specification",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Stock Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Stock User",
+   "share": 1
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Manufacturing User",
+   "share": 1
+  }
+ ],
+ "quick_entry": 1,
+ "search_fields": "color_name,pantone,short_code,color_family",
+ "show_title_field_in_link": 1,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "color_name",
+ "track_changes": 1
+}
