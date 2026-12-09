@@ -1,0 +1,1426 @@
+[
+  {
+    "doc_type": "Account Closing Balance",
+    "field_name": "accounting_dimensions_section",
+    "name": "Account Closing Balance-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Advance Taxes and Charges",
+    "field_name": "accounting_dimensions_section",
+    "name": "Advance Taxes and Charges-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Asset",
+    "field_name": "accounting_dimensions_section",
+    "name": "Asset-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Asset Capitalization",
+    "field_name": "accounting_dimensions_section",
+    "name": "Asset Capitalization-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Asset Depreciation Schedule",
+    "field_name": "accounting_dimensions_section",
+    "name": "Asset Depreciation Schedule-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Asset Movement Item",
+    "field_name": "accounting_dimensions_section",
+    "name": "Asset Movement Item-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Asset Repair",
+    "field_name": "accounting_dimensions_section",
+    "name": "Asset Repair-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Asset Value Adjustment",
+    "field_name": "accounting_dimensions_section",
+    "name": "Asset Value Adjustment-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Budget",
+    "field_name": "accounting_dimensions_section",
+    "name": "Budget-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Customer",
+    "field_name": "naming_series",
+    "name": "Customer-naming_series-reqd",
+    "property": "reqd",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Customer",
+    "field_name": "naming_series",
+    "name": "Customer-naming_series-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Delivery Note",
+    "field_name": null,
+    "name": "Delivery Note-main-default_print_format",
+    "property": "default_print_format",
+    "property_type": "Link",
+    "value": "Delivery Note Classic"
+  },
+  {
+    "doc_type": "Delivery Note",
+    "field_name": "accounting_dimensions_section",
+    "name": "Delivery Note-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Delivery Note",
+    "field_name": "base_rounded_total",
+    "name": "Delivery Note-base_rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Delivery Note",
+    "field_name": "base_rounded_total",
+    "name": "Delivery Note-base_rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Delivery Note",
+    "field_name": "disable_rounded_total",
+    "name": "Delivery Note-disable_rounded_total-default",
+    "property": "default",
+    "property_type": "Text",
+    "value": "0"
+  },
+  {
+    "doc_type": "Delivery Note",
+    "field_name": "in_words",
+    "name": "Delivery Note-in_words-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Delivery Note",
+    "field_name": "in_words",
+    "name": "Delivery Note-in_words-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Delivery Note",
+    "field_name": "rounded_total",
+    "name": "Delivery Note-rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Delivery Note",
+    "field_name": "rounded_total",
+    "name": "Delivery Note-rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Delivery Note",
+    "field_name": "scan_barcode",
+    "name": "Delivery Note-scan_barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Delivery Note",
+    "field_name": "tax_id",
+    "name": "Delivery Note-tax_id-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Delivery Note",
+    "field_name": "tax_id",
+    "name": "Delivery Note-tax_id-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Delivery Note",
+    "field_name": "utm_analytics_section",
+    "name": "Delivery Note-utm_analytics_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Delivery Note Item",
+    "field_name": "accounting_dimensions_section",
+    "name": "Delivery Note Item-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Delivery Note Item",
+    "field_name": "barcode",
+    "name": "Delivery Note Item-barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Delivery Note Item",
+    "field_name": "discount_and_margin",
+    "name": "Delivery Note Item-discount_and_margin-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "GL Entry",
+    "field_name": "accounting_dimensions_section",
+    "name": "GL Entry-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Item",
+    "field_name": "item_code",
+    "name": "Item-item_code-reqd",
+    "property": "reqd",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Item",
+    "field_name": "item_code",
+    "name": "Item-item_code-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Item",
+    "field_name": "naming_series",
+    "name": "Item-naming_series-reqd",
+    "property": "reqd",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Item",
+    "field_name": "naming_series",
+    "name": "Item-naming_series-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Journal Entry Account",
+    "field_name": "accounting_dimensions_section",
+    "name": "Journal Entry Account-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Journal Entry Template Account",
+    "field_name": "accounting_dimensions_section",
+    "name": "Journal Entry Template Account-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Landed Cost Item",
+    "field_name": "accounting_dimensions_section",
+    "name": "Landed Cost Item-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Landed Cost Taxes and Charges",
+    "field_name": "accounting_dimensions_section",
+    "name": "Landed Cost Taxes and Charges-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Lead",
+    "field_name": "utm_analytics_section",
+    "name": "Lead-utm_analytics_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Loyalty Program",
+    "field_name": "accounting_dimensions_section",
+    "name": "Loyalty Program-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Material Request",
+    "field_name": "scan_barcode",
+    "name": "Material Request-scan_barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Material Request Item",
+    "field_name": "accounting_dimensions_section",
+    "name": "Material Request Item-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Opening Invoice Creation Tool",
+    "field_name": "accounting_dimensions_section",
+    "name": "Opening Invoice Creation Tool-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Opening Invoice Creation Tool Item",
+    "field_name": "accounting_dimensions_section",
+    "name": "Opening Invoice Creation Tool Item-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Opportunity",
+    "field_name": "utm_analytics_section",
+    "name": "Opportunity-utm_analytics_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Packed Item",
+    "field_name": "rate",
+    "name": "Packed Item-rate-read_only",
+    "property": "read_only",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Payment Entry",
+    "field_name": "accounting_dimensions_section",
+    "name": "Payment Entry-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Payment Entry Deduction",
+    "field_name": "accounting_dimensions_section",
+    "name": "Payment Entry Deduction-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Payment Ledger Entry",
+    "field_name": "accounting_dimensions_section",
+    "name": "Payment Ledger Entry-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Payment Reconciliation",
+    "field_name": "accounting_dimensions_section",
+    "name": "Payment Reconciliation-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Payment Reconciliation Allocation",
+    "field_name": "accounting_dimensions_section",
+    "name": "Payment Reconciliation Allocation-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Payment Request",
+    "field_name": "accounting_dimensions_section",
+    "name": "Payment Request-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Payment Request",
+    "field_name": "subscription_section",
+    "name": "Payment Request-subscription_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Pick List",
+    "field_name": "scan_barcode",
+    "name": "Pick List-scan_barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "POS Invoice",
+    "field_name": null,
+    "name": "POS Invoice-main-default_print_format",
+    "property": "default_print_format",
+    "property_type": "Link",
+    "value": "POS Invoice Classic"
+  },
+  {
+    "doc_type": "POS Invoice",
+    "field_name": "accounting_dimensions_section",
+    "name": "POS Invoice-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "POS Invoice",
+    "field_name": "loyalty_points_redemption",
+    "name": "POS Invoice-loyalty_points_redemption-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "POS Invoice",
+    "field_name": "scan_barcode",
+    "name": "POS Invoice-scan_barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "POS Invoice",
+    "field_name": "subscription_section",
+    "name": "POS Invoice-subscription_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "POS Invoice",
+    "field_name": "utm_analytics_section",
+    "name": "POS Invoice-utm_analytics_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "POS Invoice Item",
+    "field_name": "accounting_dimensions_section",
+    "name": "POS Invoice Item-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "POS Invoice Item",
+    "field_name": "barcode",
+    "name": "POS Invoice Item-barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "POS Invoice Item",
+    "field_name": "discount_and_margin",
+    "name": "POS Invoice Item-discount_and_margin-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "POS Profile",
+    "field_name": "accounting_dimensions_section",
+    "name": "POS Profile-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "POS Profile",
+    "field_name": "utm_analytics_section",
+    "name": "POS Profile-utm_analytics_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Invoice",
+    "field_name": null,
+    "name": "Purchase Invoice-main-default_print_format",
+    "property": "default_print_format",
+    "property_type": "Link",
+    "value": "Purchase Invoice Classic"
+  },
+  {
+    "doc_type": "Purchase Invoice",
+    "field_name": "accounting_dimensions_section",
+    "name": "Purchase Invoice-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Purchase Invoice",
+    "field_name": "base_rounded_total",
+    "name": "Purchase Invoice-base_rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Invoice",
+    "field_name": "base_rounded_total",
+    "name": "Purchase Invoice-base_rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Purchase Invoice",
+    "field_name": "disable_rounded_total",
+    "name": "Purchase Invoice-disable_rounded_total-default",
+    "property": "default",
+    "property_type": "Text",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Invoice",
+    "field_name": "in_words",
+    "name": "Purchase Invoice-in_words-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Invoice",
+    "field_name": "in_words",
+    "name": "Purchase Invoice-in_words-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Invoice",
+    "field_name": "rounded_total",
+    "name": "Purchase Invoice-rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Invoice",
+    "field_name": "rounded_total",
+    "name": "Purchase Invoice-rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Invoice",
+    "field_name": "scan_barcode",
+    "name": "Purchase Invoice-scan_barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Invoice",
+    "field_name": "subscription_section",
+    "name": "Purchase Invoice-subscription_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Invoice Item",
+    "field_name": "accounting_dimensions_section",
+    "name": "Purchase Invoice Item-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Purchase Order",
+    "field_name": null,
+    "name": "Purchase Order-main-default_print_format",
+    "property": "default_print_format",
+    "property_type": "Link",
+    "value": "Purchase Order Classic"
+  },
+  {
+    "doc_type": "Purchase Order",
+    "field_name": "accounting_dimensions_section",
+    "name": "Purchase Order-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Purchase Order",
+    "field_name": "base_rounded_total",
+    "name": "Purchase Order-base_rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Order",
+    "field_name": "base_rounded_total",
+    "name": "Purchase Order-base_rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Purchase Order",
+    "field_name": "disable_rounded_total",
+    "name": "Purchase Order-disable_rounded_total-default",
+    "property": "default",
+    "property_type": "Text",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Order",
+    "field_name": "in_words",
+    "name": "Purchase Order-in_words-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Order",
+    "field_name": "in_words",
+    "name": "Purchase Order-in_words-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Order",
+    "field_name": "rounded_total",
+    "name": "Purchase Order-rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Order",
+    "field_name": "rounded_total",
+    "name": "Purchase Order-rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Order",
+    "field_name": "scan_barcode",
+    "name": "Purchase Order-scan_barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Order Item",
+    "field_name": "accounting_dimensions_section",
+    "name": "Purchase Order Item-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Purchase Receipt",
+    "field_name": "accounting_dimensions_section",
+    "name": "Purchase Receipt-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Purchase Receipt",
+    "field_name": "base_rounded_total",
+    "name": "Purchase Receipt-base_rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Receipt",
+    "field_name": "base_rounded_total",
+    "name": "Purchase Receipt-base_rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Purchase Receipt",
+    "field_name": "disable_rounded_total",
+    "name": "Purchase Receipt-disable_rounded_total-default",
+    "property": "default",
+    "property_type": "Text",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Receipt",
+    "field_name": "in_words",
+    "name": "Purchase Receipt-in_words-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Receipt",
+    "field_name": "in_words",
+    "name": "Purchase Receipt-in_words-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Receipt",
+    "field_name": "rounded_total",
+    "name": "Purchase Receipt-rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Receipt",
+    "field_name": "rounded_total",
+    "name": "Purchase Receipt-rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Receipt",
+    "field_name": "scan_barcode",
+    "name": "Purchase Receipt-scan_barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Receipt Item",
+    "field_name": "accounting_dimensions_section",
+    "name": "Purchase Receipt Item-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Purchase Receipt Item",
+    "field_name": "barcode",
+    "name": "Purchase Receipt Item-barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Purchase Taxes and Charges",
+    "field_name": "accounting_dimensions_section",
+    "name": "Purchase Taxes and Charges-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Quotation",
+    "field_name": null,
+    "name": "Quotation-main-default_print_format",
+    "property": "default_print_format",
+    "property_type": "Link",
+    "value": "Quotation Classic"
+  },
+  {
+    "doc_type": "Quotation",
+    "field_name": "base_rounded_total",
+    "name": "Quotation-base_rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Quotation",
+    "field_name": "base_rounded_total",
+    "name": "Quotation-base_rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Quotation",
+    "field_name": "disable_rounded_total",
+    "name": "Quotation-disable_rounded_total-default",
+    "property": "default",
+    "property_type": "Text",
+    "value": "0"
+  },
+  {
+    "doc_type": "Quotation",
+    "field_name": "in_words",
+    "name": "Quotation-in_words-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Quotation",
+    "field_name": "in_words",
+    "name": "Quotation-in_words-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Quotation",
+    "field_name": "rounded_total",
+    "name": "Quotation-rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Quotation",
+    "field_name": "rounded_total",
+    "name": "Quotation-rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Quotation",
+    "field_name": "scan_barcode",
+    "name": "Quotation-scan_barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Quotation",
+    "field_name": "utm_analytics_section",
+    "name": "Quotation-utm_analytics_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Quotation Item",
+    "field_name": "discount_and_margin",
+    "name": "Quotation Item-discount_and_margin-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Request for Quotation",
+    "field_name": null,
+    "name": "Request for Quotation-main-default_print_format",
+    "property": "default_print_format",
+    "property_type": "Link",
+    "value": "Request for Quotation Classic"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": null,
+    "name": "Sales Invoice-main-default_print_format",
+    "property": "default_print_format",
+    "property_type": "Link",
+    "value": "Sales Invoice Classic"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "accounting_dimensions_section",
+    "name": "Sales Invoice-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "additional_discount_account",
+    "name": "Sales Invoice-additional_discount_account-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "additional_discount_account",
+    "name": "Sales Invoice-additional_discount_account-mandatory_depends_on",
+    "property": "mandatory_depends_on",
+    "property_type": "Code",
+    "value": ""
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "additional_discount_section",
+    "name": "Sales Invoice-additional_discount_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "base_rounded_total",
+    "name": "Sales Invoice-base_rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "base_rounded_total",
+    "name": "Sales Invoice-base_rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "commission_section",
+    "name": "Sales Invoice-commission_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "disable_rounded_total",
+    "name": "Sales Invoice-disable_rounded_total-default",
+    "property": "default",
+    "property_type": "Text",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "in_words",
+    "name": "Sales Invoice-in_words-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "in_words",
+    "name": "Sales Invoice-in_words-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "loyalty_points_redemption",
+    "name": "Sales Invoice-loyalty_points_redemption-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "rounded_total",
+    "name": "Sales Invoice-rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "rounded_total",
+    "name": "Sales Invoice-rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "sales_team_section",
+    "name": "Sales Invoice-sales_team_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "scan_barcode",
+    "name": "Sales Invoice-scan_barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "subscription_section",
+    "name": "Sales Invoice-subscription_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "tax_id",
+    "name": "Sales Invoice-tax_id-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "tax_id",
+    "name": "Sales Invoice-tax_id-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Invoice",
+    "field_name": "utm_analytics_section",
+    "name": "Sales Invoice-utm_analytics_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Invoice Item",
+    "field_name": "accounting_dimensions_section",
+    "name": "Sales Invoice Item-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Sales Invoice Item",
+    "field_name": "barcode",
+    "name": "Sales Invoice Item-barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Invoice Item",
+    "field_name": "discount_account",
+    "name": "Sales Invoice Item-discount_account-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Sales Invoice Item",
+    "field_name": "discount_account",
+    "name": "Sales Invoice Item-discount_account-mandatory_depends_on",
+    "property": "mandatory_depends_on",
+    "property_type": "Code",
+    "value": ""
+  },
+  {
+    "doc_type": "Sales Invoice Item",
+    "field_name": "discount_and_margin",
+    "name": "Sales Invoice Item-discount_and_margin-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Sales Order",
+    "field_name": null,
+    "name": "Sales Order-main-default_print_format",
+    "property": "default_print_format",
+    "property_type": "Link",
+    "value": "Sales Order Classic"
+  },
+  {
+    "doc_type": "Sales Order",
+    "field_name": "accounting_dimensions_section",
+    "name": "Sales Order-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Sales Order",
+    "field_name": "additional_discount_section",
+    "name": "Sales Order-additional_discount_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Sales Order",
+    "field_name": "base_rounded_total",
+    "name": "Sales Order-base_rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Order",
+    "field_name": "base_rounded_total",
+    "name": "Sales Order-base_rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Sales Order",
+    "field_name": "disable_rounded_total",
+    "name": "Sales Order-disable_rounded_total-default",
+    "property": "default",
+    "property_type": "Text",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Order",
+    "field_name": "in_words",
+    "name": "Sales Order-in_words-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Order",
+    "field_name": "in_words",
+    "name": "Sales Order-in_words-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Order",
+    "field_name": "loyalty_points_redemption",
+    "name": "Sales Order-loyalty_points_redemption-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Sales Order",
+    "field_name": "rounded_total",
+    "name": "Sales Order-rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Order",
+    "field_name": "rounded_total",
+    "name": "Sales Order-rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Order",
+    "field_name": "scan_barcode",
+    "name": "Sales Order-scan_barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Order",
+    "field_name": "tax_id",
+    "name": "Sales Order-tax_id-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Order",
+    "field_name": "tax_id",
+    "name": "Sales Order-tax_id-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Order",
+    "field_name": "utm_analytics_section",
+    "name": "Sales Order-utm_analytics_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Sales Order Item",
+    "field_name": "accounting_dimensions_section",
+    "name": "Sales Order Item-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Sales Order Item",
+    "field_name": "discount_and_margin",
+    "name": "Sales Order Item-discount_and_margin-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Sales Taxes and Charges",
+    "field_name": "accounting_dimensions_section",
+    "name": "Sales Taxes and Charges-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Shipping Rule",
+    "field_name": "accounting_dimensions_section",
+    "name": "Shipping Rule-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Stock Entry",
+    "field_name": "accounting_dimensions_section",
+    "name": "Stock Entry-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Stock Entry",
+    "field_name": "scan_barcode",
+    "name": "Stock Entry-scan_barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Stock Entry Detail",
+    "field_name": "accounting_dimensions_section",
+    "name": "Stock Entry Detail-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Stock Entry Detail",
+    "field_name": "barcode",
+    "name": "Stock Entry Detail-barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Stock Reconciliation",
+    "field_name": "accounting_dimensions_section",
+    "name": "Stock Reconciliation-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Stock Reconciliation",
+    "field_name": "scan_barcode",
+    "name": "Stock Reconciliation-scan_barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Stock Reconciliation Item",
+    "field_name": "barcode",
+    "name": "Stock Reconciliation Item-barcode-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Subcontracting Order",
+    "field_name": "accounting_dimensions_section",
+    "name": "Subcontracting Order-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Subcontracting Order Item",
+    "field_name": "accounting_dimensions_section",
+    "name": "Subcontracting Order Item-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Subcontracting Receipt",
+    "field_name": "accounting_dimensions_section",
+    "name": "Subcontracting Receipt-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Subcontracting Receipt Item",
+    "field_name": "accounting_dimensions_section",
+    "name": "Subcontracting Receipt Item-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Subscription",
+    "field_name": "accounting_dimensions_section",
+    "name": "Subscription-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Subscription Plan",
+    "field_name": "accounting_dimensions_section",
+    "name": "Subscription Plan-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Supplier",
+    "field_name": "naming_series",
+    "name": "Supplier-naming_series-reqd",
+    "property": "reqd",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Supplier",
+    "field_name": "naming_series",
+    "name": "Supplier-naming_series-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Supplier Quotation",
+    "field_name": "accounting_dimensions_section",
+    "name": "Supplier Quotation-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Supplier Quotation",
+    "field_name": "base_rounded_total",
+    "name": "Supplier Quotation-base_rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Supplier Quotation",
+    "field_name": "base_rounded_total",
+    "name": "Supplier Quotation-base_rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "1"
+  },
+  {
+    "doc_type": "Supplier Quotation",
+    "field_name": "disable_rounded_total",
+    "name": "Supplier Quotation-disable_rounded_total-default",
+    "property": "default",
+    "property_type": "Text",
+    "value": "0"
+  },
+  {
+    "doc_type": "Supplier Quotation",
+    "field_name": "in_words",
+    "name": "Supplier Quotation-in_words-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Supplier Quotation",
+    "field_name": "in_words",
+    "name": "Supplier Quotation-in_words-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Supplier Quotation",
+    "field_name": "rounded_total",
+    "name": "Supplier Quotation-rounded_total-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Supplier Quotation",
+    "field_name": "rounded_total",
+    "name": "Supplier Quotation-rounded_total-print_hide",
+    "property": "print_hide",
+    "property_type": "Check",
+    "value": "0"
+  },
+  {
+    "doc_type": "Supplier Quotation Item",
+    "field_name": "accounting_dimensions_section",
+    "name": "Supplier Quotation Item-accounting_dimensions_section-hidden",
+    "property": "hidden",
+    "property_type": "Check",
+    "value": "1"
+  }
+]

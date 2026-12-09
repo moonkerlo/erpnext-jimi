@@ -1,0 +1,28 @@
+{
+  "from_range": 0.0,
+  "increment": 0.0,
+  "name": "Size",
+  "numeric_values": 0,
+  "values": [
+    {
+      "abbr": "XS",
+      "attribute_value": "Extra Small"
+    },
+    {
+      "abbr": "S",
+      "attribute_value": "Small"
+    },
+    {
+      "abbr": "M",
+      "attribute_value": "Medium"
+    },
+    {
+      "abbr": "L",
+      "attribute_value": "Large"
+    },
+    {
+      "abbr": "XL",
+      "attribute_value": "Extra Large"
+    }
+  ]
+}

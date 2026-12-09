@@ -1,0 +1,28 @@
+{
+  "from_range": 0.0,
+  "increment": 0.0,
+  "name": "Colour",
+  "numeric_values": 0,
+  "values": [
+    {
+      "abbr": "RED",
+      "attribute_value": "Red"
+    },
+    {
+      "abbr": "GRE",
+      "attribute_value": "Green"
+    },
+    {
+      "abbr": "BLU",
+      "attribute_value": "Blue"
+    },
+    {
+      "abbr": "BLA",
+      "attribute_value": "Black"
+    },
+    {
+      "abbr": "WHI",
+      "attribute_value": "White"
+    }
+  ]
+}

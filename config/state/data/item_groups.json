@@ -1,0 +1,84 @@
+[
+  {
+    "allowed_colors": [],
+    "custom_color_required": 0,
+    "is_group": 1,
+    "item_group_name": "All Item Groups",
+    "name": "All Item Groups",
+    "parent_item_group": ""
+  },
+  {
+    "allowed_colors": [],
+    "custom_color_required": 0,
+    "is_group": 0,
+    "item_group_name": "Consumable",
+    "name": "Consumable",
+    "parent_item_group": "All Item Groups"
+  },
+  {
+    "allowed_colors": [
+      {
+        "color_specification": "BLK-001"
+      },
+      {
+        "color_specification": "BLU-014"
+      },
+      {
+        "color_specification": "RED-006"
+      }
+    ],
+    "custom_color_required": 1,
+    "is_group": 0,
+    "item_group_name": "Marker Barrel",
+    "name": "Marker Barrel",
+    "parent_item_group": "All Item Groups"
+  },
+  {
+    "allowed_colors": [],
+    "custom_color_required": 1,
+    "is_group": 0,
+    "item_group_name": "Marker Cap",
+    "name": "Marker Cap",
+    "parent_item_group": "All Item Groups"
+  },
+  {
+    "allowed_colors": [],
+    "custom_color_required": 0,
+    "is_group": 0,
+    "item_group_name": "Products",
+    "name": "Products",
+    "parent_item_group": "All Item Groups"
+  },
+  {
+    "allowed_colors": [],
+    "custom_color_required": 0,
+    "is_group": 0,
+    "item_group_name": "Raw Material",
+    "name": "Raw Material",
+    "parent_item_group": "All Item Groups"
+  },
+  {
+    "allowed_colors": [],
+    "custom_color_required": 0,
+    "is_group": 0,
+    "item_group_name": "Services",
+    "name": "Services",
+    "parent_item_group": "All Item Groups"
+  },
+  {
+    "allowed_colors": [],
+    "custom_color_required": 0,
+    "is_group": 0,
+    "item_group_name": "Solvent",
+    "name": "Solvent",
+    "parent_item_group": "All Item Groups"
+  },
+  {
+    "allowed_colors": [],
+    "custom_color_required": 0,
+    "is_group": 0,
+    "item_group_name": "Sub Assemblies",
+    "name": "Sub Assemblies",
+    "parent_item_group": "All Item Groups"
+  }
+]

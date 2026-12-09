@@ -1,0 +1,6 @@
+frappe_docker/
+var/
+backups/
+*.log
+__pycache__/
+.DS_Store

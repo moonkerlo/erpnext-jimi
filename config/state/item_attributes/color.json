@@ -1,0 +1,28 @@
+{
+  "from_range": 0.0,
+  "increment": 0.0,
+  "name": "Color",
+  "numeric_values": 0,
+  "values": [
+    {
+      "abbr": "RET-099",
+      "attribute_value": "RET-099"
+    },
+    {
+      "abbr": "GRN-003",
+      "attribute_value": "GRN-003"
+    },
+    {
+      "abbr": "RED-006",
+      "attribute_value": "RED-006"
+    },
+    {
+      "abbr": "BLU-014",
+      "attribute_value": "BLU-014"
+    },
+    {
+      "abbr": "BLK-001",
+      "attribute_value": "BLK-001"
+    }
+  ]
+}
