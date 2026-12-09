@@ -574,3 +574,4 @@ erpnext.patches.v16_0.set_accounting_dimension_filter_options
 erpnext.patches.v16_0.drop_warehouse_serial_no_index_from_serial_and_batch_entry
 erpnext.patches.v16_62.remove_legacy_color_custom_fields #2026-12-08
 erpnext.patches.v16_62.backfill_color_specification_mappings #2026-12-09
+erpnext.patches.v16_62.ensure_manufacturing_role_variant_field #2026-12-10
