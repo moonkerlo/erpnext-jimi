@@ -58,6 +58,60 @@ class DataValidationError(frappe.ValidationError):
 	pass
 
 
+def get_color_specification_for_value(color_value):
+	"""Resolve a selected Color attribute value to its Color Specification.
+
+	Resolution order:
+	1. The ``custom_color_specification`` mapping on the matching row of the
+	   universal ``Color`` Item Attribute's values table.
+	2. Legacy fallback: the attribute value used directly as the Color
+	   Specification document name (autoname: color_code). Every fallback use
+	   is logged so unmigrated mappings can be completed; once migration is
+	   verified the mapping is intended to be the only path.
+	"""
+	value_row = None
+	try:
+		attribute = frappe.get_cached_doc("Item Attribute", "Color")
+		value_row = next(
+			(row for row in attribute.item_attribute_values if row.attribute_value == color_value),
+			None,
+		)
+	except frappe.DoesNotExistError:
+		pass
+
+	if value_row and value_row.custom_color_specification:
+		specification = frappe.get_cached_doc("Color Specification", value_row.custom_color_specification)
+		if not specification.active:
+			frappe.throw(
+				_("Color Specification {0} is inactive.").format(bold(specification.name)),
+				title=_("Inactive Color Specification"),
+			)
+		return specification
+
+	# Legacy fallback while the mapping is still being populated
+	specification = frappe.db.get_value(
+		"Color Specification",
+		color_value,
+		["name", "color_code", "color_family", "active"],
+		as_dict=True,
+	)
+	if specification:
+		frappe.log_error(
+			title="Unmapped Color attribute value used legacy Color Specification lookup",
+			message=(
+				f"Color attribute value {bold(color_value)} has no custom_color_specification "
+				"mapping yet and was resolved via the legacy lookup (attribute value used as "
+				"Color Specification name)."
+			),
+		)
+		return frappe.get_cached_doc("Color Specification", specification.name)
+
+	frappe.throw(
+		_("Color {0} is not configured in the Color Item Attribute.").format(bold(color_value)),
+		title=_("Invalid Color Attribute Value"),
+	)
+
+
 class Item(Document):
 	# begin: auto-generated types
 	# This code is auto-generated. Do not modify anything in this block.
@@ -289,19 +343,7 @@ class Item(Document):
 		)
 
 		if color_attribute:
-			color_spec = frappe.db.get_value(
-				"Color Specification",
-				color_attribute,
-				["name", "color_code", "color_family"],
-				as_dict=True,
-			)
-			if not color_spec:
-				frappe.throw(
-					_("Color Specification {0} does not exist for variant Color attribute.").format(
-						bold(color_attribute)
-					),
-					title=_("Invalid Color Attribute"),
-				)
+			color_spec = get_color_specification_for_value(color_attribute)
 
 			# Keep the item fields in sync with the variant's Color attribute
 			self.custom_color_specification = color_spec.name

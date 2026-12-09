@@ -7,7 +7,8 @@
  "engine": "InnoDB",
  "field_order": [
   "attribute_value",
-  "abbr"
+  "abbr",
+  "custom_color_specification"
  ],
  "fields": [
   {
@@ -16,6 +17,14 @@
    "in_list_view": 1,
    "label": "Attribute Value",
    "reqd": 1
+  },
+  {
+   "description": "Links this color value to the Color Specification master.",
+   "fieldname": "custom_color_specification",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Color Specification",
+   "options": "Color Specification"
   },
   {
    "description": "This will be appended to the Item Code of the variant. For example, if your abbreviation is \"SM\", and the item code is \"T-SHIRT\", the item code of the variant will be \"T-SHIRT-SM\"",

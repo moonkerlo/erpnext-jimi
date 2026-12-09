@@ -45,12 +45,123 @@ class ItemAttribute(Document):
 		self.validate_numeric_change()
 		self.validate_numeric()
 		self.validate_duplication()
+		self.validate_color_specification_mappings()
+
+	def validate_color_specification_mappings(self):
+		"""Validate the Color Specification links on the universal Color attribute.
+
+		This only polices links that are already set: unmapped values stay
+		allowed until the mapping migration is complete (the Item resolver
+		falls back to the legacy lookup and logs the use).
+		"""
+		if self.attribute_name != "Color":
+			return
+
+		for row in self.item_attribute_values:
+			if not row.custom_color_specification:
+				continue
+
+			if not frappe.db.exists("Color Specification", row.custom_color_specification):
+				frappe.throw(
+					_("Color Specification {0} linked to attribute value {1} does not exist.").format(
+						frappe.bold(row.custom_color_specification), frappe.bold(row.attribute_value)
+					),
+					title=_("Invalid Color Specification Mapping"),
+				)
+
+			if not frappe.db.get_value(
+				"Color Specification", row.custom_color_specification, "active"
+			):
+				frappe.throw(
+					_("Color Specification {0} linked to attribute value {1} is inactive.").format(
+						frappe.bold(row.custom_color_specification), frappe.bold(row.attribute_value)
+					),
+					title=_("Inactive Color Specification Mapping"),
+				)
 
 	def on_update(self):
 		update_variant_attribute_values(self)
 		update_variant_item_codes_for_abbr_renames(self)
 		self.validate_exising_items()
 		self.set_enabled_disabled_in_items()
+		self.sync_variant_color_specifications()
+
+	def sync_variant_color_specifications(self):
+		"""Refresh derived Item color fields on existing variants whose mapping changed.
+
+		Limited to the custom derived fields; stock, ledger, valuation and
+		transactions are untouched. Variants that resolve to no Color
+		Specification are reported rather than silently skipped.
+		"""
+		if self.attribute_name != "Color":
+			return
+
+		before = self.get_doc_before_save()
+		if not before:
+			return
+
+		previous_mappings = {
+			d.attribute_value: d.custom_color_specification for d in before.item_attribute_values
+		}
+		changed = {
+			d.attribute_value: d.custom_color_specification
+			for d in self.item_attribute_values
+			if previous_mappings.get(d.attribute_value) != d.custom_color_specification
+		}
+		if not changed:
+			return
+
+		unresolved = []
+		for value in changed:
+			color_spec = self._resolve_variant_color_specification(value)
+			variants = [v.name for v in self.get_variants_using_attribute() if v.value == value]
+			if not color_spec:
+				unresolved.extend(variants)
+				continue
+
+			for variant_name in variants:
+				frappe.db.set_value(
+					"Item",
+					variant_name,
+					{
+						"custom_color_specification": color_spec.name,
+						"custom_color_code": color_spec.color_code,
+						"custom_color_family": color_spec.color_family,
+					},
+					update_modified=False,
+				)
+				frappe.clear_document_cache("Item", variant_name)
+
+		if unresolved:
+			frappe.msgprint(
+				_("Could not resolve a Color Specification for: {0}").format(
+					", ".join(frappe.bold(v) for v in unresolved)
+				),
+				indicator="orange",
+				title="Color Synchronization Incomplete",
+			)
+
+	def _resolve_variant_color_specification(self, color_value):
+		"""Resolve the Color Specification for a mapping row without trusting
+		cached Item Attribute copies (this save may already have changed them)."""
+		row = next(
+			(d for d in self.item_attribute_values if d.attribute_value == color_value), None
+		)
+		specification_name = row.custom_color_specification if row else None
+		if specification_name:
+			return frappe.db.get_value(
+				"Color Specification",
+				specification_name,
+				["name", "color_code", "color_family"],
+				as_dict=True,
+			)
+		# unmapped row: legacy fallback, attribute value doubles as the document name
+		return frappe.db.get_value(
+			"Color Specification",
+			color_value,
+			["name", "color_code", "color_family"],
+			as_dict=True,
+		)
 
 	def set_enabled_disabled_in_items(self):
 		db_value = self.get_doc_before_save()
