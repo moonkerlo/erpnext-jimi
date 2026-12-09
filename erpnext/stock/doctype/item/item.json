@@ -52,6 +52,9 @@
   "custom_color_code",
   "cb_color_spec",
   "custom_color_family",
+  "sb_manufacturing",
+  "custom_manufacturing_role",
+  "custom_set_size",
   "accounting",
   "section_break_wfkx",
   "item_defaults",
@@ -379,6 +382,25 @@
    "fieldtype": "Data",
    "label": "Color Family",
    "read_only": 1
+  },
+  {
+   "fieldname": "sb_manufacturing",
+   "fieldtype": "Section Break",
+   "label": "Manufacturing"
+  },
+  {
+   "description": "Business role of this Item in the marker manufacturing workflows. Leave blank for unrelated Items.",
+   "fieldname": "custom_manufacturing_role",
+   "fieldtype": "Select",
+   "label": "Manufacturing Role",
+   "options": "\nComponent\nMarker\nMarker Set\nPackaging"
+  },
+  {
+   "depends_on": "eval:doc.custom_manufacturing_role == 'Marker Set'",
+   "description": "Number of individual markers in one finished set.",
+   "fieldname": "custom_set_size",
+   "fieldtype": "Int",
+   "label": "Marker Set Size"
   },
   {
    "fieldname": "sb_barcodes",
