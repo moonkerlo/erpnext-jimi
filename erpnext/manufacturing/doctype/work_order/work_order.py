@@ -39,6 +39,7 @@ from erpnext.manufacturing.doctype.manufacturing_settings.manufacturing_settings
 	get_capacity_planning_days,
 	get_mins_between_operations,
 )
+from erpnext.manufacturing.marker_manufacturing.work_order_rules import validate_work_order_rules
 from erpnext.manufacturing.doctype.production_plan.work_order_quantities import (
 	ProductionPlanWorkOrderQuantities,
 )
@@ -301,6 +302,9 @@ class WorkOrder(Document):
 		self.validate_production_item()
 		if self.bom_no:
 			validate_production_bom(self.production_item, self.bom_no)
+			# Managed marker-workflow contract (same-concrete-item, submitted BOM);
+			# a no-op for items outside the managed roles.
+			validate_work_order_rules(self)
 
 		if not self.subcontracting_inward_order:
 			self.validate_sales_order()

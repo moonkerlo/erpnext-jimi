@@ -209,6 +209,22 @@ def ensure_stock_settings():
 		settings.save(ignore_permissions=True)
 
 
+def ensure_manufacturing_defaults(company):
+	"""Point the company's manufacturing warehouse defaults at the plan's
+	example layout: Raw Materials as the general source, Marker WIP for
+	in-process components and Finished Markers for produced individual
+	markers. Names are example configuration, not business logic."""
+	frappe.db.set_value(
+		"Company", company, "default_warehouse", "Raw Materials", update_modified=False
+	)
+	frappe.db.set_value(
+		"Company", company, "default_wip_warehouse", "Marker WIP", update_modified=False
+	)
+	frappe.db.set_value(
+		"Company", company, "default_fg_warehouse", "Finished Markers", update_modified=False
+	)
+
+
 def ensure_supplier():
 	if not frappe.db.exists("Supplier", "Jimi Test Supplier"):
 		frappe.get_doc(
