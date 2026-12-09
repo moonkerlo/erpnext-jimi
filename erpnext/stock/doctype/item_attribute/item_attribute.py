@@ -69,6 +69,12 @@ class ItemAttribute(Document):
 				)
 			return
 
+		if self.numeric_values:
+			frappe.throw(
+				_("The universal Color attribute must use named color values, not a numeric range."),
+				title=_("Invalid Color Attribute Configuration"),
+			)
+
 		before = self.get_doc_before_save()
 		previous_mappings = (
 			{row.attribute_value: row.custom_color_specification for row in before.item_attribute_values}

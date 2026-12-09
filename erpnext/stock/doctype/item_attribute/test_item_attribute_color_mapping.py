@@ -193,6 +193,56 @@ class TestItemAttributeColorMapping(ERPNextTestSuite):
 		)
 		self.assertRaises(frappe.ValidationError, lambda: attribute.insert(ignore_permissions=True))
 
+	def test_numeric_color_attribute_rejected(self):
+		# C03: the universal Color attribute must stay a named-value attribute.
+		attribute = self._get_or_create_color_attribute()
+		attribute.reload()
+		attribute.numeric_values = 1
+		attribute.from_range = 1
+		attribute.to_range = 10
+		attribute.increment = 1
+		self.assertRaises(frappe.ValidationError, attribute.save)
+
+	def test_numeric_non_color_attribute_still_works(self):
+		# C03: standard numeric attributes keep their ERPNext behaviour.
+		attribute = frappe.get_doc(
+			{
+				"doctype": "Item Attribute",
+				"attribute_name": f"NumSize-{self.unique}",
+				"numeric_values": 1,
+				"from_range": 36,
+				"to_range": 46,
+				"increment": 1,
+			}
+		)
+		attribute.insert(ignore_permissions=True)
+		self.created_attributes.append(attribute.name)
+		self.assertFalse(attribute.item_attribute_values)
+
+	def test_used_value_cannot_be_deleted(self):
+		# The delete/rename path must not silently drop a color identity in use.
+		spec = self._make_spec(f"TSC-DEL-{self.unique}")
+		color_value = f"TSCDEL-{self.unique}"
+		attribute = self._get_or_create_color_attribute()
+		attribute.append(
+			"item_attribute_values",
+			{
+				"attribute_value": color_value,
+				"abbr": color_value[:6],
+				"custom_color_specification": spec.name,
+			},
+		)
+		attribute.save()
+		self._make_template_and_variant(color_value)
+
+		attribute.reload()
+		attribute.item_attribute_values = [
+			row.as_dict()
+			for row in attribute.item_attribute_values
+			if row.attribute_value != color_value
+		]
+		self.assertRaises(frappe.ValidationError, attribute.save)
+
 	def test_used_mapping_cannot_be_changed_or_cleared(self):
 		spec = self._make_spec(f"TSC-USED-{self.unique}")
 		other_spec = self._make_spec(f"TSC-USED2-{self.unique}")
