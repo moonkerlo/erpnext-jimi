@@ -75,7 +75,7 @@ def ensure_company():
 
 def ensure_uoms():
 	"""Discrete whole-number units for markers/packaging; a measured UOM for ink."""
-	for uom_name, whole_number in (("Nos", 1), ("Millilitre", 0)):
+	for uom_name, whole_number in (("Nos", 1), ("Box", 1), ("Millilitre", 0)):
 		if not frappe.db.exists("UOM", uom_name):
 			frappe.get_doc(
 				{"doctype": "UOM", "uom_name": uom_name, "must_be_whole_number": whole_number}
@@ -84,6 +84,13 @@ def ensure_uoms():
 
 def ensure_item_groups():
 	"""Create the example Item Group tree with per-leaf color requirements."""
+	# Standard demo groups relied on by generic fixtures/tests.
+	for standard_group in ("Products", "Services"):
+		if not frappe.db.exists("Item Group", standard_group):
+			frappe.get_doc(
+				{"doctype": "Item Group", "group_name": standard_group, "is_group": 0}
+			).insert(ignore_permissions=True)
+
 	for group_name, (parent, color_required) in GROUP_TREE.items():
 		if frappe.db.exists("Item Group", group_name):
 			continue

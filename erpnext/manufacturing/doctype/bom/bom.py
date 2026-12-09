@@ -17,6 +17,10 @@ from frappe.utils import cint, cstr, flt, get_link_to_form, parse_json, today
 from frappe.website.website_generator import WebsiteGenerator
 
 import erpnext
+from erpnext.manufacturing.marker_manufacturing.bom_rules import (
+	guard_last_approved_bom,
+	validate_bom_rules,
+)
 from erpnext.setup.utils import get_exchange_rate
 from erpnext.stock.doctype.item.item import _get_item_details
 from erpnext.stock.get_item_details import ItemDetailsCtx, get_conversion_factor, get_price_list_rate
@@ -307,6 +311,11 @@ class BOM(WebsiteGenerator):
 		self.set_routing_operations()
 		self.validate_operations()
 		self.update_stock_qty()
+		# Managed marker-workflow BOM rules run after the standard
+		# normalization so every save/submit path (form, API, import) is
+		# validated against stock-UOM quantities. Unclassified BOMs are
+		# unaffected (the rules return early).
+		validate_bom_rules(self)
 		self.calculate_cost()
 		self.update_exploded_items(save=False)
 		self.update_cost(update_parent=False, from_child_bom=True, update_hour_rate=False, save=False)
@@ -461,6 +470,9 @@ class BOM(WebsiteGenerator):
 	def on_submit(self):
 		self.manage_default_bom()
 		self.update_bom_creator_status()
+
+	def on_trash(self):
+		guard_last_approved_bom(self)
 
 	def on_cancel(self):
 		self.db_set("is_active", 0)
