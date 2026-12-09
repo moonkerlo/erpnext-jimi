@@ -357,12 +357,16 @@ def sync_item_attribute_color():
     changed = False
 
     for s in specs:
+        if not s.active:
+            print(f"Skipping inactive Color Specification: {s.name}")
+            continue
         code = s.color_code or s.name
         if code not in existing_values:
             print(f"Adding Item Attribute Value: {code} (abbr: {code})")
             attr_doc.append("item_attribute_values", {
                 "attribute_value": code,
-                "abbr": code
+                "abbr": code,
+                "custom_color_specification": s.name
             })
             changed = True
         else:
@@ -371,6 +375,11 @@ def sync_item_attribute_color():
             if row.abbr != code:
                 print(f"Correcting Item Attribute Value abbreviation for {code}: {row.abbr} -> {code}")
                 row.abbr = code
+                changed = True
+            # Legacy rows may predate the mandatory mapping rule
+            if not row.custom_color_specification:
+                print(f"Mapping Item Attribute Value {code} to Color Specification {s.name}")
+                row.custom_color_specification = s.name
                 changed = True
 
     if changed:

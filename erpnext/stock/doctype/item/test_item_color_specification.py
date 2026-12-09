@@ -18,12 +18,19 @@ class TestItemColorSpecification(ERPNextTestSuite):
 		self.created_items = []
 		self.created_attributes = []
 		self.created_groups = []
+		self.created_uoms = []
 		self.unique = _suffix()
 
 	def tearDown(self):
 		for item_name in self.created_items:
 			try:
 				frappe.delete_doc("Item", item_name, force=True, ignore_permissions=True)
+			except Exception:
+				pass
+
+		for uom_name in self.created_uoms:
+			try:
+				frappe.delete_doc("UOM", uom_name, force=True, ignore_permissions=True)
 			except Exception:
 				pass
 
@@ -60,12 +67,42 @@ class TestItemColorSpecification(ERPNextTestSuite):
 
 	def _get_or_create_color_attribute(self):
 		if frappe.db.exists("Item Attribute", "Color"):
-			return frappe.get_doc("Item Attribute", "Color")
+			attribute = frappe.get_doc("Item Attribute", "Color")
+			self._ensure_rows_mapped(attribute)
+			return attribute
 
 		attribute = frappe.get_doc({"doctype": "Item Attribute", "attribute_name": "Color"})
 		attribute.insert(ignore_permissions=True)
 		self.created_attributes.append(attribute.name)
 		return attribute
+
+	def _ensure_rows_mapped(self, attribute):
+		"""Repair Color attribute rows (e.g. from older fixtures) that predate
+		the mandatory-mapping rule, so validation failures in a test point at
+		the behavior under test rather than at stale fixture state."""
+		changed = False
+		for row in attribute.item_attribute_values:
+			if row.custom_color_specification:
+				continue
+			name = frappe.db.get_value(
+				"Color Specification", {"name": row.attribute_value, "active": 1}, "name"
+			)
+			if not name:
+				name = self._make_spec(row.attribute_value).name
+			row.custom_color_specification = name
+			changed = True
+		if changed:
+			attribute.save()
+
+	def _stock_uom(self):
+		if not getattr(self, "_uom_name", None):
+			name = f"TU{self.unique}"
+			frappe.get_doc(
+				{"doctype": "UOM", "uom_name": name, "must_be_whole_number": 1}
+			).insert(ignore_permissions=True)
+			self.created_uoms.append(name)
+			self._uom_name = name
+		return self._uom_name
 
 	def _make_variant(self, attribute, color_value, item_code):
 		template = frappe.get_doc(
@@ -74,6 +111,7 @@ class TestItemColorSpecification(ERPNextTestSuite):
 				"item_code": f"TEST-TPL-{self.unique}-{uuid.uuid4().hex[:6].upper()}",
 				"item_name": f"Test Template {self.unique}",
 				"item_group": "Products",
+				"stock_uom": self._stock_uom(),
 				"has_variants": 1,
 				"variant_based_on": "Item Attribute",
 				"attributes": [{"attribute": "Color"}],
@@ -88,6 +126,7 @@ class TestItemColorSpecification(ERPNextTestSuite):
 				"item_code": item_code,
 				"item_name": item_code,
 				"item_group": "Products",
+				"stock_uom": self._stock_uom(),
 				"variant_of": template.name,
 				"attributes": [{"attribute": "Color", "attribute_value": color_value}],
 			}
@@ -138,7 +177,9 @@ class TestItemColorSpecification(ERPNextTestSuite):
 		self.assertEqual(first.custom_color_specification, second.custom_color_specification)
 		self.assertNotEqual(first.name, second.name)
 
-	def test_legacy_fallback_when_unmapped(self):
+	def test_unmapped_color_value_has_no_fallback(self):
+		# Greenfield rule: the legacy direct-name fallback is gone; an unmapped
+		# value can no longer be saved on the attribute at all.
 		spec = self._make_spec(f"TSCLGY-{self.unique}")
 		color_value = spec.color_code  # legacy convention: value doubles as the code
 
@@ -147,32 +188,18 @@ class TestItemColorSpecification(ERPNextTestSuite):
 			"item_attribute_values",
 			{"attribute_value": color_value, "abbr": color_value[:6]},
 		)
-		attribute.save()
+		self.assertRaises(frappe.ValidationError, attribute.save)
 
-		variant = self._make_variant(attribute, color_value, f"TEST-LG-{self.unique}")
-		self.assertEqual(variant.custom_color_specification, spec.name)
-		self.assertTrue(
-			frappe.db.exists(
-				"Error Log",
-				{"title": "Unmapped Color attribute value used legacy Color Specification lookup"},
-			),
-			"Legacy fallback use should be logged for later migration cleanup",
-		)
-
-	def test_unknown_color_value_throws(self):
-		attribute = self._get_or_create_color_attribute()
-		color_value = f"TSCUNK-{self.unique}"
-		attribute.append(
-			"item_attribute_values",
-			{"attribute_value": color_value, "abbr": color_value[:6]},
-		)
-		attribute.save()
+		# And the resolver itself rejects unknown/unmapped values without a fallback.
+		from erpnext.stock.doctype.item.item import get_color_specification_for_value
 
 		with self.assertRaises(frappe.ValidationError):
-			self._make_variant(attribute, color_value, f"TEST-UK-{self.unique}")
+			get_color_specification_for_value(f"TSC-UNKNOWN-{self.unique}")
 
 	def test_inactive_mapped_specification_rejected(self):
-		spec = self._make_spec(f"TSCINACT-{self.unique}", active=0)
+		# Per the review checklist: map an active specification, deactivate it,
+		# then assert that new variant creation fails.
+		spec = self._make_spec(f"TSCINACT-{self.unique}")
 		color_value = f"TSCIA-{self.unique}"
 		attribute = self._get_or_create_color_attribute()
 		attribute.append(
@@ -185,8 +212,26 @@ class TestItemColorSpecification(ERPNextTestSuite):
 		)
 		attribute.save()
 
+		spec.reload()
+		spec.active = 0
+		spec.save(ignore_permissions=True)
+
 		with self.assertRaises(frappe.ValidationError):
 			self._make_variant(attribute, color_value, f"TEST-IA-{self.unique}")
+
+		# Unrelated saves must not be blocked by the inactive mapping.
+		other_spec = self._make_spec(f"TSCIA2-{self.unique}")
+		other_value = f"TSCIA2-{self.unique}"
+		attribute.reload()
+		attribute.append(
+			"item_attribute_values",
+			{
+				"attribute_value": other_value,
+				"abbr": other_value[:6],
+				"custom_color_specification": other_spec.name,
+			},
+		)
+		attribute.save()  # must not raise
 
 	def test_standalone_item_with_manual_color_specification(self):
 		spec = self._make_spec(f"TSCMAN-{self.unique}")
@@ -197,6 +242,7 @@ class TestItemColorSpecification(ERPNextTestSuite):
 				"item_name": f"Manual Color Item {self.unique}",
 				"item_group": "Products",
 				"is_stock_item": 1,
+				"stock_uom": self._stock_uom(),
 				"custom_color_specification": spec.name,
 			}
 		)
@@ -223,6 +269,7 @@ class TestItemColorSpecification(ERPNextTestSuite):
 				"item_name": f"No Color Item {self.unique}",
 				"item_group": group.name,
 				"is_stock_item": 1,
+				"stock_uom": self._stock_uom(),
 			}
 		)
 		self.assertRaises(frappe.ValidationError, lambda: item.insert(ignore_permissions=True))

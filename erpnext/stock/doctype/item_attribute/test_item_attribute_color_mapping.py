@@ -17,12 +17,19 @@ class TestItemAttributeColorMapping(ERPNextTestSuite):
 		self.created_specs = []
 		self.created_items = []
 		self.created_attributes = []
+		self.created_uoms = []
 		self.unique = _suffix()
 
 	def tearDown(self):
 		for item_name in self.created_items:
 			try:
 				frappe.delete_doc("Item", item_name, force=True, ignore_permissions=True)
+			except Exception:
+				pass
+
+		for uom_name in self.created_uoms:
+			try:
+				frappe.delete_doc("UOM", uom_name, force=True, ignore_permissions=True)
 			except Exception:
 				pass
 
@@ -53,12 +60,71 @@ class TestItemAttributeColorMapping(ERPNextTestSuite):
 
 	def _get_or_create_color_attribute(self):
 		if frappe.db.exists("Item Attribute", "Color"):
-			return frappe.get_doc("Item Attribute", "Color")
+			attribute = frappe.get_doc("Item Attribute", "Color")
+			self._ensure_rows_mapped(attribute)
+			return attribute
 
 		attribute = frappe.get_doc({"doctype": "Item Attribute", "attribute_name": "Color"})
 		attribute.insert(ignore_permissions=True)
 		self.created_attributes.append(attribute.name)
 		return attribute
+
+	def _ensure_rows_mapped(self, attribute):
+		"""Repair Color attribute rows (e.g. from older fixtures) that predate
+		the mandatory-mapping rule, so validation failures in a test point at
+		the behavior under test rather than at stale fixture state."""
+		changed = False
+		for row in attribute.item_attribute_values:
+			if row.custom_color_specification:
+				continue
+			name = frappe.db.get_value("Color Specification", {"name": row.attribute_value, "active": 1}, "name")
+			if not name:
+				name = self._make_spec(row.attribute_value).name
+			row.custom_color_specification = name
+			changed = True
+		if changed:
+			attribute.save()
+
+	def _stock_uom(self):
+		if not getattr(self, "_uom_name", None):
+			name = f"TU{self.unique}"
+			frappe.get_doc(
+				{"doctype": "UOM", "uom_name": name, "must_be_whole_number": 1}
+			).insert(ignore_permissions=True)
+			self.created_uoms.append(name)
+			self._uom_name = name
+		return self._uom_name
+
+	def _make_template_and_variant(self, color_value):
+		template = frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": f"TEST-TPL-{self.unique}-{uuid.uuid4().hex[:6].upper()}",
+				"item_name": f"Test Template {self.unique}",
+				"item_group": "Products",
+				"stock_uom": self._stock_uom(),
+				"has_variants": 1,
+				"variant_based_on": "Item Attribute",
+				"attributes": [{"attribute": "Color"}],
+			}
+		)
+		template.insert(ignore_permissions=True)
+		self.created_items.append(template.name)
+
+		variant = frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": f"TEST-VAR-{self.unique}-{uuid.uuid4().hex[:6].upper()}",
+				"item_name": f"Test Variant {self.unique}",
+				"item_group": "Products",
+				"stock_uom": self._stock_uom(),
+				"variant_of": template.name,
+				"attributes": [{"attribute": "Color", "attribute_value": color_value}],
+			}
+		)
+		variant.insert(ignore_permissions=True)
+		self.created_items.append(variant.name)
+		return variant
 
 	def test_mapping_to_existing_specification_passes(self):
 		spec = self._make_spec(f"TSC-MAP-{self.unique}")
@@ -74,13 +140,24 @@ class TestItemAttributeColorMapping(ERPNextTestSuite):
 		)
 		attribute.save()  # must not raise
 
+	def test_unmapped_color_value_is_rejected(self):
+		attribute = self._get_or_create_color_attribute()
+		attribute.append(
+			"item_attribute_values",
+			{
+				"attribute_value": f"TSC-UNMAPPED-{self.unique}",
+				"abbr": f"TSCU{self.unique[:4]}",
+			},
+		)
+		self.assertRaises(frappe.ValidationError, attribute.save)
+
 	def test_mapping_to_nonexistent_specification_fails(self):
 		attribute = self._get_or_create_color_attribute()
 		attribute.append(
 			"item_attribute_values",
 			{
 				"attribute_value": f"TSC-MISS-{self.unique}",
-				"abbr": "TSCMS",
+				"abbr": f"TSCM{self.unique[:4]}",
 				"custom_color_specification": "TSC-DOES-NOT-EXIST",
 			},
 		)
@@ -99,7 +176,7 @@ class TestItemAttributeColorMapping(ERPNextTestSuite):
 		)
 		self.assertRaises(frappe.ValidationError, attribute.save)
 
-	def test_non_color_attribute_skips_mapping_validation(self):
+	def test_non_color_attribute_rejects_color_mappings(self):
 		attribute = frappe.get_doc(
 			{
 				"doctype": "Item Attribute",
@@ -108,65 +185,73 @@ class TestItemAttributeColorMapping(ERPNextTestSuite):
 					{
 						"attribute_value": "M",
 						"abbr": "M",
-						# Bogus link on a non-Color attribute must be ignored.
+						# Mappings are only allowed on the universal Color attribute.
 						"custom_color_specification": "TSC-DOES-NOT-EXIST",
 					}
 				],
 			}
 		)
-		attribute.insert(ignore_permissions=True)
-		self.created_attributes.append(attribute.name)
+		self.assertRaises(frappe.ValidationError, lambda: attribute.insert(ignore_permissions=True))
 
-	def test_variant_sync_updates_derived_fields(self):
-		legacy_code = f"TSC-LEG-{self.unique}"
-		new_code = f"TSC-NEW-{self.unique}"
-		legacy_spec = self._make_spec(legacy_code)
-		new_spec = self._make_spec(new_code)
+	def test_used_mapping_cannot_be_changed_or_cleared(self):
+		spec = self._make_spec(f"TSC-USED-{self.unique}")
+		other_spec = self._make_spec(f"TSC-USED2-{self.unique}")
+		color_value = f"TSCUSED-{self.unique}"
 
 		attribute = self._get_or_create_color_attribute()
 		attribute.append(
 			"item_attribute_values",
-			{"attribute_value": legacy_code, "abbr": legacy_code[:6]},
+			{
+				"attribute_value": color_value,
+				"abbr": color_value[:6],
+				"custom_color_specification": spec.name,
+			},
 		)
 		attribute.save()
+		variant = self._make_template_and_variant(color_value)
+		self.assertEqual(variant.custom_color_specification, spec.name)
 
-		template = frappe.get_doc(
-			{
-				"doctype": "Item",
-				"item_code": f"TEST-TPL-{self.unique}",
-				"item_name": f"Test Template {self.unique}",
-				"item_group": "Products",
-				"has_variants": 1,
-				"variant_based_on": "Item Attribute",
-				"attributes": [{"attribute": "Color"}],
-			}
-		)
-		template.insert(ignore_permissions=True)
-		self.created_items.append(template.name)
-
-		variant = frappe.get_doc(
-			{
-				"doctype": "Item",
-				"item_code": f"TEST-VAR-{self.unique}",
-				"item_name": f"Test Variant {self.unique}",
-				"item_group": "Products",
-				"variant_of": template.name,
-				"attributes": [{"attribute": "Color", "attribute_value": legacy_code}],
-			}
-		)
-		variant.insert(ignore_permissions=True)
-		self.created_items.append(variant.name)
-
-		# Legacy resolution: derived fields follow the legacy code.
-		self.assertEqual(variant.custom_color_specification, legacy_spec.name)
-
-		# Remap the value and save; sync refreshes the variant's derived fields.
 		attribute.reload()
 		for row in attribute.item_attribute_values:
-			if row.attribute_value == legacy_code:
-				row.custom_color_specification = new_spec.name
-		attribute.save()
+			if row.attribute_value == color_value:
+				row.custom_color_specification = other_spec.name
+		self.assertRaises(frappe.ValidationError, attribute.save)
+
+		attribute.reload()
+		for row in attribute.item_attribute_values:
+			if row.attribute_value == color_value:
+				row.custom_color_specification = None
+		self.assertRaises(frappe.ValidationError, attribute.save)
 
 		variant.reload()
-		self.assertEqual(variant.custom_color_specification, new_spec.name)
-		self.assertEqual(variant.custom_color_code, new_spec.color_code)
+		self.assertEqual(variant.custom_color_specification, spec.name)
+
+	def test_unused_mapping_can_be_corrected(self):
+		spec = self._make_spec(f"TSC-FREE-{self.unique}")
+		other_spec = self._make_spec(f"TSC-FREE2-{self.unique}")
+		color_value = f"TSCFREE-{self.unique}"
+
+		attribute = self._get_or_create_color_attribute()
+		attribute.append(
+			"item_attribute_values",
+			{
+				"attribute_value": color_value,
+				"abbr": color_value[:6],
+				"custom_color_specification": spec.name,
+			},
+		)
+		attribute.save()
+
+		# No variant uses the value yet: the mapping may be corrected freely.
+		attribute.reload()
+		for row in attribute.item_attribute_values:
+			if row.attribute_value == color_value:
+				row.custom_color_specification = other_spec.name
+		attribute.save()  # must not raise
+
+		# Clearing the mapping is still rejected: every value must stay mapped.
+		attribute.reload()
+		for row in attribute.item_attribute_values:
+			if row.attribute_value == color_value:
+				row.custom_color_specification = None
+		self.assertRaises(frappe.ValidationError, attribute.save)

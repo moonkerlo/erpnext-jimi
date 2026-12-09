@@ -3,9 +3,11 @@
 
 """Backfill custom_color_specification on the universal Color Item Attribute.
 
-Matches each existing attribute value against a Color Specification by
-document name (autoname: color_code). Values with a single unambiguous match
-are linked automatically; everything else is reported for manual resolution.
+Matches each existing attribute value against an active Color Specification
+by document name (autoname: color_code). Values with a single unambiguous
+match are linked automatically; anything else aborts the patch with a list
+of values that must be mapped or removed manually (the Color attribute now
+requires every value to carry an explicit mapping).
 
 Idempotent: values that are already mapped are skipped, so running the patch
 twice makes no duplicate or destructive changes.
@@ -26,12 +28,14 @@ def execute():
 		if row.custom_color_specification:
 			continue
 
-		specification_name = frappe.db.get_value("Color Specification", row.attribute_value, "name")
+		specification_name = frappe.db.get_value(
+			"Color Specification", {"name": row.attribute_value, "active": 1}, "name"
+		)
 		if not specification_name:
 			# Fall back to an explicit color_code match in case the document
 			# name and code ever diverge.
 			specification_name = frappe.db.get_value(
-				"Color Specification", {"color_code": row.attribute_value}, "name"
+				"Color Specification", {"color_code": row.attribute_value, "active": 1}, "name"
 			)
 
 		if specification_name:
@@ -40,20 +44,21 @@ def execute():
 		else:
 			unmatched.append(row.attribute_value)
 
+	if unmatched:
+		frappe.throw(
+			"Color attribute value(s) have no unambiguous active Color Specification match "
+			"and must be mapped manually or removed before the Color attribute can be saved: "
+			f"{', '.join(unmatched)}"
+		)
+
 	if mapped:
-		# Saving also re-syncs derived color fields on any existing variants
-		# (ItemAttribute.on_update -> sync_variant_color_specifications).
+		# Derived Item color fields are refreshed below for existing variants.
 		doc.save()
 
 	_reconcile_existing_variants(doc)
 
 	if mapped:
 		print(f"Linked {len(mapped)} Color attribute value(s): {', '.join(mapped)}")
-	if unmatched:
-		print(
-			"Needs manual review (no unambiguous Color Specification match): "
-			f"{', '.join(unmatched)}"
-		)
 
 
 def _reconcile_existing_variants(doc):
@@ -62,10 +67,7 @@ def _reconcile_existing_variants(doc):
 	Derived custom fields only; stock, ledger and valuation are untouched.
 	"""
 	for row in doc.item_attribute_values:
-		specification_name = (
-			row.custom_color_specification
-			or frappe.db.get_value("Color Specification", row.attribute_value, "name")
-		)
+		specification_name = row.custom_color_specification
 		if not specification_name:
 			continue
 

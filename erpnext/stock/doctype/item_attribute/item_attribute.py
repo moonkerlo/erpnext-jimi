@@ -48,18 +48,58 @@ class ItemAttribute(Document):
 		self.validate_color_specification_mappings()
 
 	def validate_color_specification_mappings(self):
-		"""Validate the Color Specification links on the universal Color attribute.
+		"""Enforce the greenfield color identity rules on the universal Color attribute.
 
-		This only polices links that are already set: unmapped values stay
-		allowed until the mapping migration is complete (the Item resolver
-		falls back to the legacy lookup and logs the use).
+		- Color Specification mappings belong to the ``Color`` attribute only.
+		- Every Color value must carry an explicit, existing mapping; the Item
+		  resolver no longer has a legacy fallback for unmapped values.
+		- A mapping may only point to an active specification when it is being
+		  (re)defined. Deactivating a specification afterwards must not block
+		  unrelated saves of this attribute.
+		- Once a variant uses a value, its mapping is frozen: changing or
+		  clearing it would silently relabel existing stock. Correct a used
+		  mapping by creating a new color value and variant; unused mappings
+		  may still be corrected freely.
 		"""
 		if self.attribute_name != "Color":
+			if any(row.custom_color_specification for row in self.item_attribute_values):
+				frappe.throw(
+					_("The Color Specification mapping is only allowed on the values of the Color attribute."),
+					title=_("Invalid Color Mapping"),
+				)
 			return
 
+		before = self.get_doc_before_save()
+		previous_mappings = (
+			{row.attribute_value: row.custom_color_specification for row in before.item_attribute_values}
+			if before
+			else {}
+		)
+		changed = any(
+			previous_mappings.get(row.attribute_value) != row.custom_color_specification
+			for row in self.item_attribute_values
+		)
+		in_use_values = {row.value for row in self.get_variants_using_attribute()} if changed else set()
+
 		for row in self.item_attribute_values:
+			mapping_changed = (
+				previous_mappings.get(row.attribute_value) != row.custom_color_specification
+			)
+			if mapping_changed and row.attribute_value in in_use_values:
+				frappe.throw(
+					_(
+						"The Color Specification mapping of Color value {0} can no longer be changed because variants use this value. Create a new color value and variant to correct it."
+					).format(frappe.bold(row.attribute_value)),
+					title=_("Color Value In Use"),
+				)
+
 			if not row.custom_color_specification:
-				continue
+				frappe.throw(
+					_("Color attribute value {0} must be mapped to a Color Specification.").format(
+						frappe.bold(row.attribute_value)
+					),
+					title=_("Missing Color Specification Mapping"),
+				)
 
 			if not frappe.db.exists("Color Specification", row.custom_color_specification):
 				frappe.throw(
@@ -69,7 +109,7 @@ class ItemAttribute(Document):
 					title=_("Invalid Color Specification Mapping"),
 				)
 
-			if not frappe.db.get_value(
+			if mapping_changed and not frappe.db.get_value(
 				"Color Specification", row.custom_color_specification, "active"
 			):
 				frappe.throw(
@@ -84,84 +124,6 @@ class ItemAttribute(Document):
 		update_variant_item_codes_for_abbr_renames(self)
 		self.validate_exising_items()
 		self.set_enabled_disabled_in_items()
-		self.sync_variant_color_specifications()
-
-	def sync_variant_color_specifications(self):
-		"""Refresh derived Item color fields on existing variants whose mapping changed.
-
-		Limited to the custom derived fields; stock, ledger, valuation and
-		transactions are untouched. Variants that resolve to no Color
-		Specification are reported rather than silently skipped.
-		"""
-		if self.attribute_name != "Color":
-			return
-
-		before = self.get_doc_before_save()
-		if not before:
-			return
-
-		previous_mappings = {
-			d.attribute_value: d.custom_color_specification for d in before.item_attribute_values
-		}
-		changed = {
-			d.attribute_value: d.custom_color_specification
-			for d in self.item_attribute_values
-			if previous_mappings.get(d.attribute_value) != d.custom_color_specification
-		}
-		if not changed:
-			return
-
-		unresolved = []
-		for value in changed:
-			color_spec = self._resolve_variant_color_specification(value)
-			variants = [v.name for v in self.get_variants_using_attribute() if v.value == value]
-			if not color_spec:
-				unresolved.extend(variants)
-				continue
-
-			for variant_name in variants:
-				frappe.db.set_value(
-					"Item",
-					variant_name,
-					{
-						"custom_color_specification": color_spec.name,
-						"custom_color_code": color_spec.color_code,
-						"custom_color_family": color_spec.color_family,
-					},
-					update_modified=False,
-				)
-				frappe.clear_document_cache("Item", variant_name)
-
-		if unresolved:
-			frappe.msgprint(
-				_("Could not resolve a Color Specification for: {0}").format(
-					", ".join(frappe.bold(v) for v in unresolved)
-				),
-				indicator="orange",
-				title="Color Synchronization Incomplete",
-			)
-
-	def _resolve_variant_color_specification(self, color_value):
-		"""Resolve the Color Specification for a mapping row without trusting
-		cached Item Attribute copies (this save may already have changed them)."""
-		row = next(
-			(d for d in self.item_attribute_values if d.attribute_value == color_value), None
-		)
-		specification_name = row.custom_color_specification if row else None
-		if specification_name:
-			return frappe.db.get_value(
-				"Color Specification",
-				specification_name,
-				["name", "color_code", "color_family"],
-				as_dict=True,
-			)
-		# unmapped row: legacy fallback, attribute value doubles as the document name
-		return frappe.db.get_value(
-			"Color Specification",
-			color_value,
-			["name", "color_code", "color_family"],
-			as_dict=True,
-		)
 
 	def set_enabled_disabled_in_items(self):
 		db_value = self.get_doc_before_save()

@@ -61,13 +61,10 @@ class DataValidationError(frappe.ValidationError):
 def get_color_specification_for_value(color_value):
 	"""Resolve a selected Color attribute value to its Color Specification.
 
-	Resolution order:
-	1. The ``custom_color_specification`` mapping on the matching row of the
-	   universal ``Color`` Item Attribute's values table.
-	2. Legacy fallback: the attribute value used directly as the Color
-	   Specification document name (autoname: color_code). Every fallback use
-	   is logged so unmigrated mappings can be completed; once migration is
-	   verified the mapping is intended to be the only path.
+	The universal ``Color`` Item Attribute maps every value explicitly to a
+	Color Specification through ``custom_color_specification`` on its value
+	rows. Greenfield rule: there is no implicit or legacy fallback anymore;
+	unknown, unmapped or inactive values are rejected here.
 	"""
 	value_row = None
 	try:
@@ -79,37 +76,36 @@ def get_color_specification_for_value(color_value):
 	except frappe.DoesNotExistError:
 		pass
 
-	if value_row and value_row.custom_color_specification:
-		specification = frappe.get_cached_doc("Color Specification", value_row.custom_color_specification)
-		if not specification.active:
-			frappe.throw(
-				_("Color Specification {0} is inactive.").format(bold(specification.name)),
-				title=_("Inactive Color Specification"),
-			)
-		return specification
-
-	# Legacy fallback while the mapping is still being populated
-	specification = frappe.db.get_value(
-		"Color Specification",
-		color_value,
-		["name", "color_code", "color_family", "active"],
-		as_dict=True,
-	)
-	if specification:
-		frappe.log_error(
-			title="Unmapped Color attribute value used legacy Color Specification lookup",
-			message=(
-				f"Color attribute value {bold(color_value)} has no custom_color_specification "
-				"mapping yet and was resolved via the legacy lookup (attribute value used as "
-				"Color Specification name)."
-			),
+	if value_row is None:
+		frappe.throw(
+			_("Color {0} is not configured in the Color Item Attribute.").format(bold(color_value)),
+			title=_("Invalid Color Attribute Value"),
 		)
-		return frappe.get_cached_doc("Color Specification", specification.name)
 
-	frappe.throw(
-		_("Color {0} is not configured in the Color Item Attribute.").format(bold(color_value)),
-		title=_("Invalid Color Attribute Value"),
-	)
+	if not value_row.custom_color_specification:
+		frappe.throw(
+			_("Color attribute value {0} has no Color Specification mapping.").format(bold(color_value)),
+			title=_("Missing Color Specification Mapping"),
+		)
+
+	try:
+		specification = frappe.get_cached_doc("Color Specification", value_row.custom_color_specification)
+	except frappe.DoesNotExistError:
+		specification = None
+	if specification is None:
+		frappe.throw(
+			_("Color Specification {0} linked to Color attribute value {1} does not exist.").format(
+				bold(value_row.custom_color_specification), bold(color_value)
+			),
+			title=_("Invalid Color Specification Mapping"),
+		)
+
+	if not specification.active:
+		frappe.throw(
+			_("Color Specification {0} is inactive.").format(bold(specification.name)),
+			title=_("Inactive Color Specification"),
+		)
+	return specification
 
 
 class Item(Document):
@@ -145,6 +141,8 @@ class Item(Document):
 		create_new_batch: DF.Check
 		customer_code: DF.SmallText | None
 		customer_items: DF.Table[ItemCustomerDetail]
+		custom_manufacturing_role: DF.Literal["", "Component", "Marker", "Marker Set", "Packaging"]
+		custom_set_size: DF.Int | None
 		customs_tariff_number: DF.Link | None
 		default_bom: DF.Link | None
 		default_item_manufacturer: DF.Link | None
@@ -312,6 +310,7 @@ class Item(Document):
 		self.validate_attributes_in_variants()
 		self.validate_stock_exists_for_template_item()
 		self.validate_attributes()
+		self.validate_manufacturing_setup()
 		self.validate_color_specification()
 		self.validate_variant_attributes()
 		self.validate_variant_based_on_change()
@@ -390,6 +389,101 @@ class Item(Document):
 					),
 					title=_("Inactive Color Specification"),
 				)
+
+	def validate_manufacturing_setup(self):
+		"""Apply the marker-manufacturing Item role rules from the implementation plan.
+
+		Items outside the marker workflows keep the role blank and are
+		unaffected. Stockable variants inherit the role from their template at
+		creation time; templates may carry a role but are not transactable.
+		"""
+		if self.is_new() and self.variant_of and not self.custom_manufacturing_role:
+			inherited_role = frappe.db.get_value("Item", self.variant_of, "custom_manufacturing_role")
+			if inherited_role:
+				self.custom_manufacturing_role = inherited_role
+
+		role = self.custom_manufacturing_role
+		set_size = self.custom_set_size
+
+		if not role:
+			if set_size:
+				frappe.throw(
+					_("Marker Set Size can only be set for Items with the Marker Set manufacturing role."),
+					title=_("Invalid Marker Set Size"),
+				)
+			return
+
+		if role != "Marker Set" and set_size:
+			frappe.throw(
+				_("Marker Set Size only applies to Items with the Marker Set manufacturing role."),
+				title=_("Conflicting Manufacturing Role and Set Size"),
+			)
+
+		if self.has_variants:
+			if role == "Marker Set":
+				frappe.throw(
+					_("Marker Sets must be concrete stock Items, not variant templates."),
+					title=_("Invalid Marker Set Template"),
+				)
+			# Templates may carry a role; it is enforced on the stockable variants.
+			return
+
+		if not self.is_stock_item:
+			frappe.throw(
+				_("Items with a manufacturing role must be stock Items."),
+				title=_("Manufacturing Role Requires Stock Item"),
+			)
+
+		if role == "Marker Set":
+			self.validate_marker_set(set_size)
+
+		before = self.get_doc_before_save()
+		if before and (before.custom_manufacturing_role != role or before.custom_set_size != set_size):
+			if self.has_managed_history():
+				frappe.throw(
+					_(
+						"Changing the manufacturing role or set size of {0} would invalidate its existing BOMs or stock history. Create a new SKU for the new identity."
+					).format(bold(self.name)),
+					title=_("Manufacturing Identity Change Not Allowed"),
+				)
+
+	def validate_marker_set(self, set_size):
+		if not set_size or cint(set_size) <= 0 or flt(set_size) != cint(set_size):
+			frappe.throw(
+				_("Marker Set Items require a positive whole number Marker Set Size."),
+				title=_("Invalid Marker Set Size"),
+			)
+
+		if self.stock_uom and not frappe.db.get_value("UOM", self.stock_uom, "must_be_whole_number"):
+			frappe.throw(
+				_(
+					"The stock Unit of Measure {0} of Marker Set {1} must be a whole-number (discrete) unit."
+				).format(bold(self.stock_uom), bold(self.name)),
+				title=_("Invalid Stock Unit of Measure for Marker Set"),
+			)
+
+		if self.custom_color_specification:
+			frappe.throw(
+				_("Marker Sets must not be assigned an individual Color Specification."),
+				title=_("Marker Set Color Not Allowed"),
+			)
+
+		color_required = (
+			frappe.db.get_value("Item Group", self.item_group, "custom_color_required")
+			if self.item_group
+			else 0
+		)
+		if color_required:
+			frappe.throw(
+				_("Marker Sets must not be placed in Item Groups that require an individual color."),
+				title=_("Marker Set Color Group Not Allowed"),
+			)
+
+	def has_managed_history(self):
+		"""True when the Item is referenced by submitted BOMs or stock movements."""
+		if frappe.db.exists("BOM", {"item": self.name, "docstatus": 1}):
+			return True
+		return bool(frappe.db.exists("Stock Ledger Entry", {"item_code": self.name}))
 
 	def on_update(self):
 		from erpnext.stock.utils import clear_valuation_method_cache
