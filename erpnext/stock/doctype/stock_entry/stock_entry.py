@@ -45,6 +45,7 @@ from erpnext.manufacturing.doctype.production_plan.work_order_quantities import 
 	ProductionPlanWorkOrderQuantities,
 )
 from erpnext.manufacturing.doctype.work_order.work_order import get_allowed_transfer_qty
+from erpnext.manufacturing.marker_manufacturing.stock_entry_rules import validate_stock_entry_rules
 from erpnext.setup.doctype.brand.brand import get_brand_defaults
 from erpnext.setup.doctype.item_group.item_group import get_item_group_defaults
 from erpnext.stock.doctype.batch.batch import get_batch_qty
@@ -370,6 +371,8 @@ class StockEntry(StockController, SubcontractingInwardController):
 		self.set_transfer_qty()
 		self.validate_warehouse_of_sabb()
 		self.validate_work_order()
+		# Managed marker-workflow stock guards (no-op outside managed roles).
+		validate_stock_entry_rules(self)
 		self.validate_qty_against_transferred_qty()
 		self.validate_work_order_status_for_return()
 		self.validate_job_card_for_semi_finished_goods()

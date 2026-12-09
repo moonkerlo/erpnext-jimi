@@ -641,6 +641,21 @@ frappe.ui.form.on("Work Order", {
 						if (r.message["set_scrap_wh_mandatory"]) {
 							frm.toggle_reqd("scrap_warehouse", true);
 						}
+
+						// Marker Set production consumes the immediate marker and
+						// packaging inputs only: default multi-level BOM off and let
+						// the standard controller regenerate the required materials.
+						// The server enforces the same contract for API-created docs.
+						frappe.model.with_doc("Item", frm.doc.production_item, function (item) {
+							if (
+								item
+								&& item.custom_manufacturing_role === "Marker Set"
+								&& frm.doc.use_multi_level_bom
+							) {
+								frm.set_value("use_multi_level_bom", 0);
+							}
+						});
+
 						erpnext.in_production_item_onchange = false;
 					}
 				},
