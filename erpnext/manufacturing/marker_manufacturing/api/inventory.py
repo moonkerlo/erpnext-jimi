@@ -114,11 +114,11 @@ def dashboard(company, warehouse=None):
 	in_stock = (
 		frappe.qb.from_(Bin).join(Item).on(Bin.item_code == Item.name)
 		.where(Bin.warehouse.isin(wh_list) & (Bin.actual_qty > 0) & (Item.disabled == 0))
-		.select(functions.Count("*"), frappe.qb.Sum(Bin.actual_qty)).run(as_dict=True)[0]
+		.select(functions.Count("*"), functions.Sum(Bin.actual_qty)).run()[0]
 	)
 	movements_30d = (
 		frappe.qb.from_(SLE)
-		.where(SLE.warehouse.isin(wh_list) & SLE.is_cancelled == 0 & SLE.posting_date >= add_days(nowdate(), -30))
+		.where(SLE.warehouse.isin(wh_list) & (SLE.is_cancelled == 0) & (SLE.posting_date >= add_days(nowdate(), -30)))
 		.select(functions.Count("*")).run()[0][0]
 	)
 	return {

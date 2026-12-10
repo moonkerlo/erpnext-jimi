@@ -144,12 +144,12 @@ def _build_stock_entry(data):
 		}
 	)
 	if data["purpose"] == "Material Receipt":
-		ste.set_warehouse = data["target_warehouse"]
+		ste.to_warehouse = data["target_warehouse"]
 	elif data["purpose"] == "Material Issue":
 		ste.from_warehouse = data["source_warehouse"]
 	else:
 		ste.from_warehouse = data["source_warehouse"]
-		ste.set_warehouse = data["target_warehouse"]
+		ste.to_warehouse = data["target_warehouse"]
 	for line in data["lines"]:
 		item = frappe.get_doc("Item", line["item_code"])
 		row = {"item_code": item.name, "qty": line["qty"], "stock_uom": item.stock_uom}
@@ -239,7 +239,7 @@ def list_transactions(company, purpose=None, warehouse=None, page=0):
 	rows = []
 	for cand in candidates:
 		doc = frappe.get_doc("Stock Entry", cand.name)
-		touches = {w for w in (doc.from_warehouse, doc.set_warehouse,
+		touches = {w for w in (doc.from_warehouse, doc.to_warehouse,
 			*(r.s_warehouse for r in doc.items), *(r.t_warehouse for r in doc.items)) if w}
 		if warehouse:
 			if warehouse not in touches:
@@ -265,14 +265,14 @@ def transaction_detail(name):
 	doc = frappe.get_doc("Stock Entry", name)
 	scope = resolve_scope(frappe.session.user)
 	require_company(frappe.session.user, doc.company)
-	touches = {w for w in (doc.from_warehouse, doc.set_warehouse,
+	touches = {w for w in (doc.from_warehouse, doc.to_warehouse,
 		*(r.s_warehouse for r in doc.items), *(r.t_warehouse for r in doc.items)) if w}
 	if not (touches & set(scope["warehouses"])):
 		jimi_error(JimiCodes.SCOPE_DENIED, "transaction is outside the user's warehouse scope")
 	data = {
 		"name": doc.name, "purpose": doc.purpose, "docstatus": doc.docstatus,
 		"company": doc.company, "remarks": doc.remarks,
-		"from_warehouse": doc.from_warehouse, "set_warehouse": doc.set_warehouse,
+		"from_warehouse": doc.from_warehouse, "to_warehouse": doc.to_warehouse,
 		"posting_date": str(doc.posting_date) if doc.posting_date else None,
 		"items": [
 			{"item_code": r.item_code, "qty": r.qty, "stock_uom": r.stock_uom} for r in doc.items
