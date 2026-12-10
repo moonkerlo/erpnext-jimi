@@ -54,7 +54,6 @@ class ColorSpecification(Document):
 					self.name,
 					self.color_code,
 					merge=False,
-					ignore_permissions=True,
 				)
 				or self.color_code
 			)

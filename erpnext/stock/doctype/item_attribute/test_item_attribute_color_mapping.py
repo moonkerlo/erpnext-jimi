@@ -19,6 +19,22 @@ class TestItemAttributeColorMapping(ERPNextTestSuite):
 		self.created_attributes = []
 		self.created_uoms = []
 		self.unique = _suffix()
+		# Purge stale rows on the shared "Color" attribute left by earlier
+		# runs (their Color Specifications are long gone) so this run's saves
+		# don't validate dangling links.
+		shared = frappe.db.get_value("Item Attribute", {"attribute_name": "Color"}, "name")
+		if shared:
+			for row in frappe.get_all(
+				"Item Attribute Value",
+				filters={
+					"parent": shared,
+					"parenttype": "Item Attribute",
+					"custom_color_specification": ["is", "set"],
+				},
+				fields=["name", "custom_color_specification"],
+			):
+				if not frappe.db.exists("Color Specification", row.custom_color_specification):
+					frappe.db.delete("Item Attribute Value", row.name)
 
 	def tearDown(self):
 		for item_name in self.created_items:
@@ -42,6 +58,25 @@ class TestItemAttributeColorMapping(ERPNextTestSuite):
 		for spec_name in self.created_specs:
 			try:
 				frappe.delete_doc("Color Specification", spec_name, force=True, ignore_permissions=True)
+			except Exception:
+				pass
+
+		# The shared "Color" attribute survives between tests/runs; drop rows
+		# whose Color Specification is gone so later saves don't validate stale
+		# links from earlier runs.
+		shared = frappe.db.get_value("Item Attribute", {"attribute_name": "Color"}, "name")
+		if shared:
+			try:
+				attribute = frappe.get_doc("Item Attribute", shared)
+				keep = [
+					row
+					for row in attribute.item_attribute_values
+					if not row.custom_color_specification
+					or frappe.db.exists("Color Specification", row.custom_color_specification)
+				]
+				if len(keep) != len(attribute.item_attribute_values):
+					attribute.item_attribute_values = keep
+					attribute.save(ignore_permissions=True)
 			except Exception:
 				pass
 
@@ -237,9 +272,7 @@ class TestItemAttributeColorMapping(ERPNextTestSuite):
 
 		attribute.reload()
 		attribute.item_attribute_values = [
-			row.as_dict()
-			for row in attribute.item_attribute_values
-			if row.attribute_value != color_value
+			row for row in attribute.item_attribute_values if row.attribute_value != color_value
 		]
 		self.assertRaises(frappe.ValidationError, attribute.save)
 

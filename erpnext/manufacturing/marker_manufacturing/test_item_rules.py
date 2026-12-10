@@ -5,6 +5,8 @@ import uuid
 
 import frappe
 
+from erpnext.manufacturing.marker_manufacturing import test_fixtures
+
 from erpnext.controllers.item_variant import create_multiple_variants, create_variant
 from erpnext.tests.utils import ERPNextTestSuite
 
@@ -22,6 +24,7 @@ class TestItemRules(ERPNextTestSuite):
 		self.created_attributes = []
 		self.created_groups = []
 		self.unique = _suffix()
+		test_fixtures.purge_dangling_color_rows()
 
 	def tearDown(self):
 		for bom_name in self.created_boms:
@@ -115,12 +118,12 @@ class TestItemRules(ERPNextTestSuite):
 			attribute.insert(ignore_permissions=True)
 			self.created_attributes.append(attribute.name)
 
-		for color_value in color_values:
+		for index, color_value in enumerate(color_values, start=1):
 			attribute.append(
 				"item_attribute_values",
 				{
 					"attribute_value": color_value,
-					"abbr": color_value[:6],
+					"abbr": f"{color_value[:4]}{index}",
 					"custom_color_specification": self._make_spec(f"{color_value}-S").name,
 				},
 			)
@@ -207,10 +210,14 @@ class TestItemRules(ERPNextTestSuite):
 		)
 
 	def test_marker_set_rejects_color_required_group(self):
+		root = frappe.db.get_value(
+			"Item Group", {"is_group": 1, "parent_item_group": ""}, "name"
+		)
 		group = frappe.get_doc(
 			{
 				"doctype": "Item Group",
-				"group_name": f"TSC-MFG-GRP-{self.unique}",
+				"item_group_name": f"TSC-MFG-GRP-{self.unique}",
+				"parent_item_group": root,
 				"is_group": 0,
 				"custom_color_required": 1,
 			}

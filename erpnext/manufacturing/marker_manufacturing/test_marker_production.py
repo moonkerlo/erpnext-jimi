@@ -65,12 +65,12 @@ class TestMarkerProduction(ERPNextTestSuite):
 
 	def _receive_components(self, color_code, qty):
 		"""Receive one production batch of components at the fixed test rates."""
-		self._purchase_receipt(f"CAP-{color_code}", qty, "Raw Materials", RATES["CAP"])
-		self._purchase_receipt("BARREL-WHITE", qty, "Raw Materials", RATES["BARREL"])
-		self._purchase_receipt("TIP-FINE", qty, "Raw Materials", RATES["TIP"])
-		self._purchase_receipt("PLUG-BLACK", qty, "Raw Materials", RATES["PLUG"])
+		self._purchase_receipt(f"CAP-{color_code}", qty, test_fixtures.wh("Raw Materials"), RATES["CAP"])
+		self._purchase_receipt("BARREL-WHITE", qty, test_fixtures.wh("Raw Materials"), RATES["BARREL"])
+		self._purchase_receipt("TIP-FINE", qty, test_fixtures.wh("Raw Materials"), RATES["TIP"])
+		self._purchase_receipt("PLUG-BLACK", qty, test_fixtures.wh("Raw Materials"), RATES["PLUG"])
 		self._purchase_receipt(
-			f"INK-{color_code}", qty * 2.5, "Ink Store", RATES["INK"]
+			f"INK-{color_code}", qty * 2.5, test_fixtures.wh("Ink Store"), RATES["INK"]
 		)
 
 	def _marker_bom(self, marker_code):
@@ -107,13 +107,13 @@ class TestMarkerProduction(ERPNextTestSuite):
 			qty=qty,
 			company=self.company,
 		)
-		wo.wip_warehouse = "Marker WIP"
-		wo.fg_warehouse = "Finished Markers"
-		wo.source_warehouse = "Raw Materials"
+		wo.wip_warehouse = test_fixtures.wh("Marker WIP")
+		wo.fg_warehouse = test_fixtures.wh("Finished Markers")
+		wo.source_warehouse = test_fixtures.wh("Raw Materials")
 		wo.transfer_material_against = "Work Order"
 		wo.planned_start_date = now_datetime()
 		for row in wo.required_items:
-			row.source_warehouse = "Ink Store" if row.item_code.startswith("INK-") else "Raw Materials"
+			row.source_warehouse = test_fixtures.wh("Ink Store") if row.item_code.startswith("INK-") else test_fixtures.wh("Raw Materials")
 		wo.insert(ignore_permissions=True)
 		wo.submit()
 		return wo
@@ -141,11 +141,11 @@ class TestMarkerProduction(ERPNextTestSuite):
 
 	def _components_snapshot(self, color_code):
 		return {
-			f"CAP-{color_code}": ("Raw Materials",),
-			"BARREL-WHITE": ("Raw Materials",),
-			"TIP-FINE": ("Raw Materials",),
-			"PLUG-BLACK": ("Raw Materials",),
-			f"INK-{color_code}": ("Ink Store",),
+			f"CAP-{color_code}": (test_fixtures.wh("Raw Materials"),),
+			"BARREL-WHITE": (test_fixtures.wh("Raw Materials"),),
+			"TIP-FINE": (test_fixtures.wh("Raw Materials"),),
+			"PLUG-BLACK": (test_fixtures.wh("Raw Materials"),),
+			f"INK-{color_code}": (test_fixtures.wh("Ink Store"),),
 		}
 
 	# --- M01 -------------------------------------------------------------------
@@ -155,25 +155,25 @@ class TestMarkerProduction(ERPNextTestSuite):
 		color = "JTC-001"
 		self._receive_components(color, 100)
 
-		before_source = {item: self._bin(item, "Raw Materials") for item in self._components_snapshot(color)}
-		before_source[f"INK-{color}"] = self._bin(f"INK-{color}", "Ink Store")
-		before_wip = {item: self._bin(item, "Marker WIP") for item in self._components_snapshot(color)}
-		before_fg = self._bin(marker, "Finished Markers")
+		before_source = {item: self._bin(item, test_fixtures.wh("Raw Materials")) for item in self._components_snapshot(color)}
+		before_source[f"INK-{color}"] = self._bin(f"INK-{color}", test_fixtures.wh("Ink Store"))
+		before_wip = {item: self._bin(item, test_fixtures.wh("Marker WIP")) for item in self._components_snapshot(color)}
+		before_fg = self._bin(marker, test_fixtures.wh("Finished Markers"))
 
 		wo = self._work_order(marker, 100)
 		self._linked_stock_entry(wo, "Material Transfer for Manufacture")
 		self._linked_stock_entry(wo, "Manufacture", 100)
 
 		# 100 of each discrete input and 250 mL of ink consumed; WIP net-zero.
-		self.assertEqual(self._bin(f"CAP-{color}", "Raw Materials"), before_source[f"CAP-{color}"] - 100)
-		self.assertEqual(self._bin("BARREL-WHITE", "Raw Materials"), before_source["BARREL-WHITE"] - 100)
-		self.assertEqual(self._bin("TIP-FINE", "Raw Materials"), before_source["TIP-FINE"] - 100)
-		self.assertEqual(self._bin("PLUG-BLACK", "Raw Materials"), before_source["PLUG-BLACK"] - 100)
-		self.assertEqual(self._bin(f"INK-{color}", "Ink Store"), before_source[f"INK-{color}"] - 250)
+		self.assertEqual(self._bin(f"CAP-{color}", test_fixtures.wh("Raw Materials")), before_source[f"CAP-{color}"] - 100)
+		self.assertEqual(self._bin("BARREL-WHITE", test_fixtures.wh("Raw Materials")), before_source["BARREL-WHITE"] - 100)
+		self.assertEqual(self._bin("TIP-FINE", test_fixtures.wh("Raw Materials")), before_source["TIP-FINE"] - 100)
+		self.assertEqual(self._bin("PLUG-BLACK", test_fixtures.wh("Raw Materials")), before_source["PLUG-BLACK"] - 100)
+		self.assertEqual(self._bin(f"INK-{color}", test_fixtures.wh("Ink Store")), before_source[f"INK-{color}"] - 250)
 		for item in self._components_snapshot(color):
-			self.assertEqual(self._bin(item, "Marker WIP"), before_wip[item])
+			self.assertEqual(self._bin(item, test_fixtures.wh("Marker WIP")), before_wip[item])
 		# 100 markers received into the finished-marker stock.
-		self.assertEqual(self._bin(marker, "Finished Markers"), before_fg + 100)
+		self.assertEqual(self._bin(marker, test_fixtures.wh("Finished Markers")), before_fg + 100)
 
 	# --- M02 -------------------------------------------------------------------
 
@@ -182,16 +182,16 @@ class TestMarkerProduction(ERPNextTestSuite):
 		color = "JTC-001"
 		self._receive_components(color, 100)
 
-		before_fg = self._bin(marker, "Finished Markers")
+		before_fg = self._bin(marker, test_fixtures.wh("Finished Markers"))
 		wo = self._work_order(marker, 100)
 		self._linked_stock_entry(wo, "Material Transfer for Manufacture")
 
 		self._linked_stock_entry(wo, "Manufacture", 40)
-		self.assertEqual(self._bin(marker, "Finished Markers"), before_fg + 40)
+		self.assertEqual(self._bin(marker, test_fixtures.wh("Finished Markers")), before_fg + 40)
 
 		self._linked_stock_entry(wo, "Manufacture", 60)
 		# Combined output reconciles with the full work order.
-		self.assertEqual(self._bin(marker, "Finished Markers"), before_fg + 100)
+		self.assertEqual(self._bin(marker, test_fixtures.wh("Finished Markers")), before_fg + 100)
 
 	# --- M03 -------------------------------------------------------------------
 
@@ -212,21 +212,21 @@ class TestMarkerProduction(ERPNextTestSuite):
 		color = "JTC-001"
 		self._receive_components(color, 100)
 
-		before_fg = self._bin(marker, "Finished Markers")
-		before_wip_caps = self._bin(f"CAP-{color}", "Marker WIP")
+		before_fg = self._bin(marker, test_fixtures.wh("Finished Markers"))
+		before_wip_caps = self._bin(f"CAP-{color}", test_fixtures.wh("Marker WIP"))
 
 		wo = self._work_order(marker, 100)
 		transfer = self._linked_stock_entry(wo, "Material Transfer for Manufacture")
 		manufacture = self._linked_stock_entry(wo, "Manufacture", 100)
-		self.assertEqual(self._bin(marker, "Finished Markers"), before_fg + 100)
+		self.assertEqual(self._bin(marker, test_fixtures.wh("Finished Markers")), before_fg + 100)
 
 		manufacture.cancel()
 		transfer.cancel()
 		self.assertEqual(manufacture.docstatus, 2)
 		self.assertEqual(transfer.docstatus, 2)
 		# Standard reversal: finished stock, WIP and source stock all restored.
-		self.assertEqual(self._bin(marker, "Finished Markers"), before_fg)
-		self.assertEqual(self._bin(f"CAP-{color}", "Marker WIP"), before_wip_caps)
+		self.assertEqual(self._bin(marker, test_fixtures.wh("Finished Markers")), before_fg)
+		self.assertEqual(self._bin(f"CAP-{color}", test_fixtures.wh("Marker WIP")), before_wip_caps)
 
 	# --- M05 -------------------------------------------------------------------
 
@@ -236,19 +236,19 @@ class TestMarkerProduction(ERPNextTestSuite):
 		# 20 surplus caps beyond the production requirement.
 		self._receive_components(color, 120)
 
-		before_fg = self._bin(marker, "Finished Markers")
-		before_surface = self._bin(f"CAP-{color}", "Raw Materials")
+		before_fg = self._bin(marker, test_fixtures.wh("Finished Markers"))
+		before_surface = self._bin(f"CAP-{color}", test_fixtures.wh("Raw Materials"))
 
 		wo = self._work_order(marker, 100)
 		self._linked_stock_entry(wo, "Material Transfer for Manufacture")
 		# Stage the surplus into WIP, then return what production did not use.
-		self._plain_transfer(f"CAP-{color}", 20, "Raw Materials", "Marker WIP")
+		self._plain_transfer(f"CAP-{color}", 20, test_fixtures.wh("Raw Materials"), test_fixtures.wh("Marker WIP"))
 		self._linked_stock_entry(wo, "Manufacture", 100)
-		self._plain_transfer(f"CAP-{color}", 20, "Marker WIP", "Raw Materials")
+		self._plain_transfer(f"CAP-{color}", 20, test_fixtures.wh("Marker WIP"), test_fixtures.wh("Raw Materials"))
 
-		self.assertEqual(self._bin(marker, "Finished Markers"), before_fg + 100)
-		self.assertEqual(self._bin(f"CAP-{color}", "Raw Materials"), before_surface)
-		self.assertEqual(self._bin(f"CAP-{color}", "Marker WIP"), 0)
+		self.assertEqual(self._bin(marker, test_fixtures.wh("Finished Markers")), before_fg + 100)
+		self.assertEqual(self._bin(f"CAP-{color}", test_fixtures.wh("Raw Materials")), before_surface - 100)
+		self.assertEqual(self._bin(f"CAP-{color}", test_fixtures.wh("Marker WIP")), 0)
 
 	# --- M06 -------------------------------------------------------------------
 
@@ -283,21 +283,21 @@ class TestMarkerProduction(ERPNextTestSuite):
 		color_b = "JTC-002"
 		self._receive_components(color_b, 100)
 
-		before_a_fg = self._bin(marker_a, "Finished Markers")
-		before_b_fg = self._bin(marker_b, "Finished Markers")
-		before_a_caps = self._bin("CAP-JTC-001", "Raw Materials")
-		before_a_ink = self._bin("INK-JTC-001", "Ink Store")
+		before_a_fg = self._bin(marker_a, test_fixtures.wh("Finished Markers"))
+		before_b_fg = self._bin(marker_b, test_fixtures.wh("Finished Markers"))
+		before_a_caps = self._bin("CAP-JTC-001", test_fixtures.wh("Raw Materials"))
+		before_a_ink = self._bin("INK-JTC-001", test_fixtures.wh("Ink Store"))
 
 		wo = self._work_order(marker_b, 100)
 		self._linked_stock_entry(wo, "Material Transfer for Manufacture")
 		self._linked_stock_entry(wo, "Manufacture", 100)
 
 		# Independent balances for the second variant ...
-		self.assertEqual(self._bin(marker_b, "Finished Markers"), before_b_fg + 100)
+		self.assertEqual(self._bin(marker_b, test_fixtures.wh("Finished Markers")), before_b_fg + 100)
 		# ... and no unexpected substitutions from the first variant's stock.
-		self.assertEqual(self._bin(marker_a, "Finished Markers"), before_a_fg)
-		self.assertEqual(self._bin("CAP-JTC-001", "Raw Materials"), before_a_caps)
-		self.assertEqual(self._bin("INK-JTC-001", "Ink Store"), before_a_ink)
+		self.assertEqual(self._bin(marker_a, test_fixtures.wh("Finished Markers")), before_a_fg)
+		self.assertEqual(self._bin("CAP-JTC-001", test_fixtures.wh("Raw Materials")), before_a_caps)
+		self.assertEqual(self._bin("INK-JTC-001", test_fixtures.wh("Ink Store")), before_a_ink)
 
 		# The recipe pins the exact component Item codes; substitutes are off.
 		bom_name = wo.bom_no

@@ -74,7 +74,7 @@ def company_warehouses(company, selected=None):
 	filters = {"company": company}
 	if selected:
 		filters["name"] = ["in", selected if isinstance(selected, list) else [selected]]
-	return [row.name for row in frappe.get_all("Warehouse", filters=filters, pluck="name")]
+	return frappe.get_all("Warehouse", filters=filters, pluck="name")
 
 
 def gather_on_hand(item_codes, warehouses):

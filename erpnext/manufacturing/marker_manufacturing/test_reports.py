@@ -1,3 +1,4 @@
+from erpnext.manufacturing.marker_manufacturing import test_fixtures
 # Copyright (c) 2026, Jimi and Contributors
 # License: GNU General Public License v3. See license.txt
 
@@ -45,15 +46,14 @@ class TestReportCalculations(unittest.TestCase):
 		self.assertEqual(availability.maximum_buildable_sets(available, required), 0)
 
 	def test_r05_competing_skus_do_not_combine(self):
-		# Two set SKUs compete for the same red markers: each independent
-		# estimate says 80; summing to 160 would be wrong.
+		# Two set SKUs compete for the same 80 red markers: each independent
+		# estimate says 80 sets, but together they would demand 160 markers —
+		# more than the 80 in stock, so the combined demand must not pass.
 		available = {"MARKER-JTC-001-FINE": 80}
-		required = {"MARKER-JTC-001-FINE": 1}
-		self.assertEqual(
-			availability.maximum_buildable_sets(available, required),
-			availability.maximum_buildable_sets(available, required),
-		)
-		self.assertLess(80 + 80, 2 * 80)  # combined demand exceeds supply
+		per_set = {"MARKER-JTC-001-FINE": 1}
+		self.assertEqual(availability.maximum_buildable_sets(available, per_set), 80)
+		competing = {"MARKER-JTC-001-FINE": 160}
+		self.assertLess(availability.maximum_buildable_sets(available, competing), 160)
 
 	def test_r06_r06_shared_component_demand_aggregates_before_netting(self):
 		demand = availability.aggregate_component_demand(
@@ -148,9 +148,9 @@ class TestReportIntegration(ERPNextTestSuite):
 				"supplier": test_fixtures.ensure_supplier(),
 				"company": self.company,
 				"currency": self.currency,
-				"set_warehouse": "Raw Materials",
+				"set_warehouse": test_fixtures.wh("Raw Materials"),
 				"items": [
-					{"item_code": "CAP-JTC-001", "qty": 10, "rate": 0.5, "warehouse": "Raw Materials"}
+					{"item_code": "CAP-JTC-001", "qty": 10, "rate": 0.5, "warehouse": test_fixtures.wh("Raw Materials")}
 				],
 			}
 		)
@@ -158,11 +158,11 @@ class TestReportIntegration(ERPNextTestSuite):
 		pr.submit()
 
 		rows, columns = component_stock_execute(
-			{"company": self.company, "warehouse": "Raw Materials"}
+			{"company": self.company, "warehouse": test_fixtures.wh("Raw Materials")}
 		)
 		self.assertTrue(columns)
 		self.assertTrue(any(row[0] == "CAP-JTC-001" for row in rows))
-		self.assertTrue(all(row[4] == "Raw Materials" for row in rows))
+		self.assertTrue(all(row[4] == test_fixtures.wh("Raw Materials") for row in rows))
 
 		with self.assertRaises(frappe.ValidationError):
 			component_stock_execute({})  # company is required
@@ -172,7 +172,7 @@ class TestReportIntegration(ERPNextTestSuite):
 		# availability.company_warehouses filters by company, and the reports
 		# resolve eligible stock only from those warehouses.
 		warehouses = availability.company_warehouses(self.company)
-		self.assertIn("Raw Materials", warehouses)
+		self.assertIn(test_fixtures.wh("Raw Materials"), warehouses)
 		self.assertNotIn("Nonexistent Warehouse", warehouses)
 
 

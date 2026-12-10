@@ -17,7 +17,7 @@ from erpnext.manufacturing.marker_manufacturing import test_fixtures
 from erpnext.stock.doctype.stock_entry.stock_entry_utils import make_stock_entry
 from erpnext.tests.utils import ERPNextTestSuite
 
-SCRAP = "Scrap / Rejected"
+SCRAP = test_fixtures.wh("Scrap / Rejected")
 
 
 class TestInventorySetup(ERPNextTestSuite):
@@ -43,7 +43,9 @@ class TestInventorySetup(ERPNextTestSuite):
 
 	def _purchase_receipt(self, item_code, qty, warehouse, rate=1.0):
 		currency = frappe.db.get_value("Company", self.company, "default_currency") or "INR"
-		conversion_rate = frappe.db.get_value("Currency", currency, "exchange_rate") or 1
+		conversion_rate = 1
+		if frappe.db.has_column("Currency", "exchange_rate"):
+			conversion_rate = frappe.db.get_value("Currency", currency, "exchange_rate") or 1
 		pr = frappe.get_doc(
 			{
 				"doctype": "Purchase Receipt",
@@ -71,7 +73,7 @@ class TestInventorySetup(ERPNextTestSuite):
 	def test_s01_receive_caps_with_independent_balances(self):
 		red = self._item_code("CAP", 1)
 		blue = self._item_code("CAP", 2)
-		warehouse = "Raw Materials"
+		warehouse = test_fixtures.wh("Raw Materials")
 
 		before = {item: self.bin_qty(item, warehouse) for item in (red, blue)}
 		for item in (red, blue):
@@ -100,27 +102,29 @@ class TestInventorySetup(ERPNextTestSuite):
 	def test_s02_transfer_caps_to_wip(self):
 		red = self._item_code("CAP", 1)
 		blue = self._item_code("CAP", 2)
-		before_red_source = self.bin_qty(red, "Raw Materials")
-		before_red_wip = self.bin_qty(red, "Marker WIP")
-		before_blue_source = self.bin_qty(blue, "Raw Materials")
+		# Each test runs in its own rolled-back transaction: heat its own stock.
+		self._purchase_receipt(red, 200, test_fixtures.wh("Raw Materials"))
+		before_red_source = self.bin_qty(red, test_fixtures.wh("Raw Materials"))
+		before_red_wip = self.bin_qty(red, test_fixtures.wh("Marker WIP"))
+		before_blue_source = self.bin_qty(blue, test_fixtures.wh("Raw Materials"))
 
 		make_stock_entry(
 			item_code=red,
 			qty=100,
 			company=self.company,
-			from_warehouse="Raw Materials",
-			to_warehouse="Marker WIP",
+			from_warehouse=test_fixtures.wh("Raw Materials"),
+			to_warehouse=test_fixtures.wh("Marker WIP"),
 		)
 
-		self.assertEqual(self.bin_qty(red, "Raw Materials"), before_red_source - 100)
-		self.assertEqual(self.bin_qty(red, "Marker WIP"), before_red_wip + 100)
-		self.assertEqual(self.bin_qty(blue, "Raw Materials"), before_blue_source)
+		self.assertEqual(self.bin_qty(red, test_fixtures.wh("Raw Materials")), before_red_source - 100)
+		self.assertEqual(self.bin_qty(red, test_fixtures.wh("Marker WIP")), before_red_wip + 100)
+		self.assertEqual(self.bin_qty(blue, test_fixtures.wh("Raw Materials")), before_blue_source)
 
 	# --- S03 ---------------------------------------------------------------
 
 	def test_s03_ink_receipt_uses_measured_uom_and_valuation(self):
 		ink = self._item_code("INK", 3)
-		warehouse = "Ink Store"
+		warehouse = test_fixtures.wh("Ink Store")
 		before = self.bin_qty(ink, warehouse)
 
 		self._purchase_receipt(ink, 500, warehouse, rate=2.0)
@@ -139,19 +143,20 @@ class TestInventorySetup(ERPNextTestSuite):
 
 	def test_s04_scrap_move_is_tracked_separately(self):
 		red = self._item_code("CAP", 1)
+		self._purchase_receipt(red, 100, test_fixtures.wh("Raw Materials"))
 		before_scrap = self.bin_qty(red, SCRAP)
-		before_source = self.bin_qty(red, "Raw Materials")
+		before_source = self.bin_qty(red, test_fixtures.wh("Raw Materials"))
 
 		make_stock_entry(
 			item_code=red,
 			qty=50,
 			company=self.company,
-			from_warehouse="Raw Materials",
+			from_warehouse=test_fixtures.wh("Raw Materials"),
 			to_warehouse=SCRAP,
 		)
 
 		self.assertEqual(self.bin_qty(red, SCRAP), before_scrap + 50)
-		self.assertEqual(self.bin_qty(red, "Raw Materials"), before_source - 50)
+		self.assertEqual(self.bin_qty(red, test_fixtures.wh("Raw Materials")), before_source - 50)
 		# Exclusion from future buildability reports is asserted in the
 		# reporting step; here the rejected stock has its own tracked location.
 
@@ -162,7 +167,7 @@ class TestInventorySetup(ERPNextTestSuite):
 		self.assertFalse(settings.allow_negative_stock)
 
 		blue = self._item_code("CAP", 2)
-		on_hand = self.bin_qty(blue, "Raw Materials")
+		on_hand = self.bin_qty(blue, test_fixtures.wh("Raw Materials"))
 		self.assertGreaterEqual(on_hand, 0)
 
 		with self.assertRaises(frappe.ValidationError):
@@ -170,8 +175,8 @@ class TestInventorySetup(ERPNextTestSuite):
 				item_code=blue,
 				qty=on_hand + 500,
 				company=self.company,
-				from_warehouse="Raw Materials",
-				to_warehouse="Marker WIP",
+				from_warehouse=test_fixtures.wh("Raw Materials"),
+				to_warehouse=test_fixtures.wh("Marker WIP"),
 			)
 
 	# --- S06 ---------------------------------------------------------------
@@ -193,17 +198,19 @@ class TestInventorySetup(ERPNextTestSuite):
 		user.append("roles", {"role": "Stock User"})
 		user.save(ignore_permissions=True)
 
+		red = self._item_code("CAP", 1)
+		self._purchase_receipt(red, 100, test_fixtures.wh("Raw Materials"))
+
 		try:
 			frappe.set_user(email)
 
 			# Stock User may receive/transfer stock ...
-			red = self._item_code("CAP", 1)
 			make_stock_entry(
 				item_code=red,
 				qty=5,
 				company=self.company,
-				from_warehouse="Raw Materials",
-				to_warehouse="Marker WIP",
+				from_warehouse=test_fixtures.wh("Raw Materials"),
+				to_warehouse=test_fixtures.wh("Marker WIP"),
 			)
 
 			# ... but may not edit master data ...
@@ -228,7 +235,7 @@ class TestInventorySetup(ERPNextTestSuite):
 
 	def test_s07_cancel_receipt_reverses_stock(self):
 		green = self._item_code("CAP", 4)
-		warehouse = "Raw Materials"
+		warehouse = test_fixtures.wh("Raw Materials")
 		before = self.bin_qty(green, warehouse)
 
 		pr = self._purchase_receipt(green, 100, warehouse, rate=1.5)

@@ -5,6 +5,8 @@ import uuid
 
 import frappe
 
+from erpnext.manufacturing.marker_manufacturing import test_fixtures
+
 from erpnext.tests.utils import ERPNextTestSuite
 
 
@@ -20,6 +22,7 @@ class TestItemColorSpecification(ERPNextTestSuite):
 		self.created_groups = []
 		self.created_uoms = []
 		self.unique = _suffix()
+		test_fixtures.purge_dangling_color_rows()
 
 	def tearDown(self):
 		for item_name in self.created_items:
@@ -254,7 +257,10 @@ class TestItemColorSpecification(ERPNextTestSuite):
 		group = frappe.get_doc(
 			{
 				"doctype": "Item Group",
-				"group_name": f"TEST-GRP-{self.unique}",
+				"item_group_name": f"TEST-GRP-{self.unique}",
+				"parent_item_group": frappe.db.get_value(
+					"Item Group", {"is_group": 1, "parent_item_group": ""}, "name"
+				),
 				"is_group": 0,
 				"custom_color_required": 1,
 			}

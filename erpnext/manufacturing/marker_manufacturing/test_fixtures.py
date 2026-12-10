@@ -83,12 +83,42 @@ def ensure_uoms():
 
 
 def ensure_item_groups():
-	"""Create the example Item Group tree with per-leaf color requirements."""
+	"""Create the example Item Group tree with per-leaf color requirements.
+
+	The Item Group tree enforces a single root, so every group hangs off the
+	existing (or created) root; stray roots left by earlier runs are moved
+	under it.
+	"""
+	roots = frappe.get_all(
+		"Item Group",
+		filters={"is_group": 1, "parent_item_group": ""},
+		pluck="name",
+		order_by="creation",
+	)
+	root = roots[0] if roots else None
+	if not root:
+		root = (
+			frappe.get_doc(
+				{"doctype": "Item Group", "item_group_name": "All Item Groups", "is_group": 1}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+	for stray in roots[1:]:
+		doc = frappe.get_doc("Item Group", stray)
+		doc.parent_item_group = root
+		doc.save(ignore_permissions=True)
+
 	# Standard demo groups relied on by generic fixtures/tests.
 	for standard_group in ("Products", "Services"):
 		if not frappe.db.exists("Item Group", standard_group):
 			frappe.get_doc(
-				{"doctype": "Item Group", "group_name": standard_group, "is_group": 0}
+				{
+					"doctype": "Item Group",
+					"item_group_name": standard_group,
+					"parent_item_group": root,
+					"is_group": 0,
+				}
 			).insert(ignore_permissions=True)
 
 	for group_name, (parent, color_required) in GROUP_TREE.items():
@@ -99,8 +129,8 @@ def ensure_item_groups():
 		frappe.get_doc(
 			{
 				"doctype": "Item Group",
-				"group_name": group_name,
-				"parent_item_group": parent or "",
+				"item_group_name": group_name,
+				"parent_item_group": parent or root,
 				"is_group": 1 if has_children else 0,
 				"custom_color_required": color_required,
 			}
@@ -356,3 +386,34 @@ def ensure_catalog(company=None):
 				"custom_set_size": size,
 			}
 		)
+
+
+def wh(warehouse_name):
+	"""Warehouse docs are named '<name> - <abbr>'; resolve bare names for tests."""
+	if not warehouse_name or " - " in warehouse_name:
+		return warehouse_name
+	company = frappe.get_all("Company", limit=1, pluck="name")[0]
+	abbr = frappe.db.get_value("Company", company, "abbr") if frappe.db.has_column("Company", "abbr") else frappe.db.get_value("Company", company, "abbreviation")
+	return f"{warehouse_name} - {abbr}" if abbr else warehouse_name
+
+
+def purge_dangling_color_rows():
+	"""Drop Item Attribute Value rows on the shared Color attribute whose Color
+	Specification no longer exists (leftovers from earlier test runs)."""
+	attribute = frappe.db.get_value("Item Attribute", {"attribute_name": "Color"}, "name")
+	if not attribute:
+		return
+	for code in frappe.get_all(
+		"Item Attribute Value",
+		filters={
+			"parent": attribute,
+			"parenttype": "Item Attribute",
+			"custom_color_specification": ["is", "set"],
+		},
+		pluck="custom_color_specification",
+	):
+		if not frappe.db.exists("Color Specification", code):
+			frappe.db.delete(
+				"Item Attribute Value",
+				{"parent": attribute, "custom_color_specification": code},
+			)

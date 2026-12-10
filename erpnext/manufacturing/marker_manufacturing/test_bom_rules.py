@@ -124,6 +124,9 @@ class TestBomRules(ERPNextTestSuite):
 				"is_stock_item": 1,
 				"allow_alternative_item": 1,
 				"custom_manufacturing_role": "Marker",
+				"custom_color_specification": frappe.db.get_value(
+					"Color Specification", {"active": 1}, "name"
+				),
 			}
 		)
 		item.insert(ignore_permissions=True)
@@ -142,6 +145,9 @@ class TestBomRules(ERPNextTestSuite):
 				"stock_uom": "Nos",
 				"is_stock_item": 1,
 				"custom_manufacturing_role": "Marker",
+				"custom_color_specification": frappe.db.get_value(
+					"Color Specification", {"active": 1}, "name"
+				),
 				"uoms": [{"uom": "Box", "conversion_factor": 12}],
 			}
 		)
@@ -262,7 +268,7 @@ class TestBomRules(ERPNextTestSuite):
 			item_code=set_item,
 			qty=1,
 			company=self.company,
-			to_warehouse="Finished Goods",
+			to_warehouse=test_fixtures.wh("Finished Goods"),
 			rate=1,
 		)
 

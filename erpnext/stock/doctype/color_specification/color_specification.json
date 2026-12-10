@@ -198,5 +198,6 @@
  "sort_order": "DESC",
  "states": [],
  "title_field": "color_name",
- "track_changes": 1
+ "track_changes": 1,
+ "allow_rename": 1
 }

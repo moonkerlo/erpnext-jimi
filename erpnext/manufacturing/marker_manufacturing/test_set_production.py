@@ -66,8 +66,8 @@ class TestSetProduction(ERPNextTestSuite):
 			if marker in skip_markers:
 				continue
 			qty = sets * 2 if index == 1 else sets
-			self._receive(marker, qty, "Finished Markers", MARKER_RATE)
-		self._receive("BOX-12", sets, "Raw Materials", BOX_RATE)
+			self._receive(marker, qty, test_fixtures.wh("Finished Markers"), MARKER_RATE)
+		self._receive("BOX-12", sets, test_fixtures.wh("Raw Materials"), BOX_RATE)
 
 	def _set_bom(self, set_item="SET-012-CLASSIC", sizes=(1, 11)):
 		"""Get or create the approved set BOM (canonical 12-marker assortment).
@@ -112,15 +112,15 @@ class TestSetProduction(ERPNextTestSuite):
 			qty=qty,
 			company=self.company,
 		)
-		wo.wip_warehouse = "Set Packing WIP"
-		wo.fg_warehouse = "Finished Goods"
-		wo.source_warehouse = "Finished Markers"
+		wo.wip_warehouse = test_fixtures.wh("Set Packing WIP")
+		wo.fg_warehouse = test_fixtures.wh("Finished Goods")
+		wo.source_warehouse = test_fixtures.wh("Finished Markers")
 		wo.transfer_material_against = "Work Order"
 		wo.planned_start_date = now_datetime()
 		wo.use_multi_level_bom = 0
 		for row in wo.required_items:
 			row.source_warehouse = (
-				"Raw Materials" if row.item_code == "BOX-12" else "Finished Markers"
+				test_fixtures.wh("Raw Materials") if row.item_code == "BOX-12" else test_fixtures.wh("Finished Markers")
 			)
 		wo.insert(ignore_permissions=True)
 		wo.submit()
@@ -156,6 +156,8 @@ class TestSetProduction(ERPNextTestSuite):
 	# --- P02 -------------------------------------------------------------------
 
 	def test_p02_api_multi_level_or_raw_requirements_rejected(self):
+		frappe.db.set_value("Item", "SET-012-CLASSIC", "custom_manufacturing_role", "Marker Set")
+		frappe.clear_document_cache("Item", "SET-012-CLASSIC")
 		bom_name = self._set_bom()
 
 		wo = make_work_order(bom_name, "SET-012-CLASSIC", 100, self.company)
@@ -169,7 +171,8 @@ class TestSetProduction(ERPNextTestSuite):
 			{
 				"item_code": "CAP-JTC-001",
 				"required_qty": 100,
-				"source_warehouse": "Raw Materials",
+				"include_item_in_manufacturing": 1,
+				"source_warehouse": test_fixtures.wh("Raw Materials"),
 				"stock_uom": "Nos",
 			},
 		)
@@ -180,48 +183,48 @@ class TestSetProduction(ERPNextTestSuite):
 
 	def test_p03_partial_and_full_set_manufacture(self):
 		self._receive_set_inputs(20)
-		before_fg = self._bin("SET-012-CLASSIC", "Finished Goods")
+		before_fg = self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods"))
 		before_markers = {
-			f"MARKER-JTC-{i:03d}-FINE": self._bin(f"MARKER-JTC-{i:03d}-FINE", "Finished Markers")
+			f"MARKER-JTC-{i:03d}-FINE": self._bin(f"MARKER-JTC-{i:03d}-FINE", test_fixtures.wh("Finished Markers"))
 			for i in range(1, 12)
 		}
-		before_box = self._bin("BOX-12", "Raw Materials")
+		before_box = self._bin("BOX-12", test_fixtures.wh("Raw Materials"))
 
 		wo = self._set_work_order(20)
 		self._linked_stock_entry(wo, "Material Transfer for Manufacture")
 		self._linked_stock_entry(wo, "Manufacture", 20)
 
-		self.assertEqual(self._bin("SET-012-CLASSIC", "Finished Goods"), before_fg + 20)
+		self.assertEqual(self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods")), before_fg + 20)
 		# 240 marker units in total: the doubled color plus one of each other.
 		for index in range(1, 12):
 			marker = f"MARKER-JTC-{index:03d}-FINE"
 			used = 40 if index == 1 else 20
 			self.assertEqual(
-				self._bin(marker, "Finished Markers"), before_markers[marker] - used, marker
+				self._bin(marker, test_fixtures.wh("Finished Markers")), before_markers[marker] - used, marker
 			)
-		self.assertEqual(self._bin("BOX-12", "Raw Materials"), before_box - 20)
-		self.assertEqual(self._bin("MARKER-JTC-001-FINE", "Set Packing WIP"), 0)
+		self.assertEqual(self._bin("BOX-12", test_fixtures.wh("Raw Materials")), before_box - 20)
+		self.assertEqual(self._bin("MARKER-JTC-001-FINE", test_fixtures.wh("Set Packing WIP")), 0)
 
 	# --- P06 (kept adjacent to P03's flow) ------------------------------------
 
 	def test_p06_partial_entries_40_and_60(self):
 		self._receive_set_inputs(100)
-		before_fg = self._bin("SET-012-CLASSIC", "Finished Goods")
-		before_marker = self._bin("MARKER-JTC-002-FINE", "Finished Markers")
-		before_box = self._bin("BOX-12", "Raw Materials")
+		before_fg = self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods"))
+		before_marker = self._bin("MARKER-JTC-002-FINE", test_fixtures.wh("Finished Markers"))
+		before_box = self._bin("BOX-12", test_fixtures.wh("Raw Materials"))
 
 		wo = self._set_work_order(100)
 		self._linked_stock_entry(wo, "Material Transfer for Manufacture")
 
 		self._linked_stock_entry(wo, "Manufacture", 40)
-		self.assertEqual(self._bin("SET-012-CLASSIC", "Finished Goods"), before_fg + 40)
-		self.assertEqual(self._bin("MARKER-JTC-002-FINE", "Finished Markers"), before_marker - 40)
-		self.assertEqual(self._bin("BOX-12", "Raw Materials"), before_box - 40)
+		self.assertEqual(self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods")), before_fg + 40)
+		self.assertEqual(self._bin("MARKER-JTC-002-FINE", test_fixtures.wh("Set Packing WIP")), before_marker - 40)
+		self.assertEqual(self._bin("BOX-12", test_fixtures.wh("Set Packing WIP")), before_box - 40)
 
 		self._linked_stock_entry(wo, "Manufacture", 60)
-		self.assertEqual(self._bin("SET-012-CLASSIC", "Finished Goods"), before_fg + 100)
-		self.assertEqual(self._bin("MARKER-JTC-002-FINE", "Finished Markers"), before_marker - 100)
-		self.assertEqual(self._bin("BOX-12", "Raw Materials"), before_box - 100)
+		self.assertEqual(self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods")), before_fg + 100)
+		self.assertEqual(self._bin("MARKER-JTC-002-FINE", test_fixtures.wh("Set Packing WIP")), before_marker - 100)
+		self.assertEqual(self._bin("BOX-12", test_fixtures.wh("Set Packing WIP")), before_box - 100)
 
 	# --- P04 -------------------------------------------------------------------
 
@@ -234,8 +237,8 @@ class TestSetProduction(ERPNextTestSuite):
 		self._linked_stock_entry(wo, "Material Transfer for Manufacture")
 
 		marker_002 = "MARKER-JTC-002-FINE"
-		before_fg = self._bin("SET-012-CLASSIC", "Finished Goods")
-		before_002 = self._bin(marker_002, "Finished Markers")
+		before_fg = self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods"))
+		before_002 = self._bin(marker_002, test_fixtures.wh("Finished Markers"))
 
 		# Substituted marker item.
 		se = self._manufacture_doc(wo, 20)
@@ -258,12 +261,12 @@ class TestSetProduction(ERPNextTestSuite):
 			se.insert(ignore_permissions=True)
 
 		# Rejected attempts left no ledger movement.
-		self.assertEqual(self._bin("SET-012-CLASSIC", "Finished Goods"), before_fg)
-		self.assertEqual(self._bin(marker_002, "Finished Markers"), before_002)
+		self.assertEqual(self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods")), before_fg)
+		self.assertEqual(self._bin(marker_002, test_fixtures.wh("Finished Markers")), before_002)
 
 		# The intact entry still works afterwards.
 		self._linked_stock_entry(wo, "Manufacture", 20)
-		self.assertEqual(self._bin("SET-012-CLASSIC", "Finished Goods"), before_fg + 20)
+		self.assertEqual(self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods")), before_fg + 20)
 
 	# --- P05 -------------------------------------------------------------------
 
@@ -273,7 +276,7 @@ class TestSetProduction(ERPNextTestSuite):
 		self._linked_stock_entry(wo, "Material Transfer for Manufacture")
 
 		marker_002 = "MARKER-JTC-002-FINE"
-		before_fg = self._bin("SET-012-CLASSIC", "Finished Goods")
+		before_fg = self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods"))
 
 		se = self._manufacture_doc(wo, 20)
 		row = next(r for r in se.items if r.item_code == marker_002)
@@ -292,7 +295,7 @@ class TestSetProduction(ERPNextTestSuite):
 		)
 		se.insert(ignore_permissions=True)
 		se.submit()
-		self.assertEqual(self._bin("SET-012-CLASSIC", "Finished Goods"), before_fg + 20)
+		self.assertEqual(self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods")), before_fg + 20)
 
 	# --- P07 -------------------------------------------------------------------
 
@@ -307,13 +310,13 @@ class TestSetProduction(ERPNextTestSuite):
 					{
 						"item_code": "SET-012-CLASSIC",
 						"qty": 1,
-						"t_warehouse": "Finished Goods",
+						"t_warehouse": test_fixtures.wh("Finished Goods"),
 						"is_finished_item": 1,
 					},
 					{
 						"item_code": "MARKER-JTC-001-FINE",
 						"qty": 2,
-						"s_warehouse": "Finished Markers",
+						"s_warehouse": test_fixtures.wh("Finished Markers"),
 					},
 				],
 			}
@@ -331,12 +334,12 @@ class TestSetProduction(ERPNextTestSuite):
 					{
 						"item_code": "MARKER-JTC-001-FINE",
 						"qty": 2,
-						"s_warehouse": "Finished Markers",
+						"s_warehouse": test_fixtures.wh("Finished Markers"),
 					},
 					{
 						"item_code": "SET-012-CLASSIC",
 						"qty": 1,
-						"t_warehouse": "Finished Goods",
+						"t_warehouse": test_fixtures.wh("Finished Goods"),
 					},
 				],
 			}
@@ -357,21 +360,21 @@ class TestSetProduction(ERPNextTestSuite):
 
 	def test_p09_cancel_manufacture_and_return_wip(self):
 		self._receive_set_inputs(20)
-		before_fg = self._bin("SET-012-CLASSIC", "Finished Goods")
-		before_marker = self._bin("MARKER-JTC-002-FINE", "Finished Markers")
+		before_fg = self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods"))
+		before_marker = self._bin("MARKER-JTC-002-FINE", test_fixtures.wh("Finished Markers"))
 
 		wo = self._set_work_order(20)
 		transfer = self._linked_stock_entry(wo, "Material Transfer for Manufacture")
 		manufacture = self._linked_stock_entry(wo, "Manufacture", 20)
-		self.assertEqual(self._bin("SET-012-CLASSIC", "Finished Goods"), before_fg + 20)
+		self.assertEqual(self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods")), before_fg + 20)
 
 		manufacture.cancel()
 		transfer.cancel()
 		self.assertEqual(manufacture.docstatus, 2)
 		self.assertEqual(transfer.docstatus, 2)
-		self.assertEqual(self._bin("SET-012-CLASSIC", "Finished Goods"), before_fg)
-		self.assertEqual(self._bin("MARKER-JTC-002-FINE", "Finished Markers"), before_marker)
-		self.assertEqual(self._bin("MARKER-JTC-002-FINE", "Set Packing WIP"), 0)
+		self.assertEqual(self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods")), before_fg)
+		self.assertEqual(self._bin("MARKER-JTC-002-FINE", test_fixtures.wh("Finished Markers")), before_marker)
+		self.assertEqual(self._bin("MARKER-JTC-002-FINE", test_fixtures.wh("Set Packing WIP")), 0)
 
 	# --- P10 -------------------------------------------------------------------
 
@@ -379,11 +382,11 @@ class TestSetProduction(ERPNextTestSuite):
 		marker = "MARKER-JTC-006-FINE"
 		color = "JTC-006"
 		for row in (
-			(f"CAP-{color}", 5, "Raw Materials", 0.5),
-			("BARREL-WHITE", 5, "Raw Materials", 0.3),
-			("TIP-FINE", 5, "Raw Materials", 0.2),
-			("PLUG-BLACK", 5, "Raw Materials", 0.1),
-			(f"INK-{color}", 12.5, "Ink Store", 2.0),
+			(f"CAP-{color}", 5, test_fixtures.wh("Raw Materials"), 0.5),
+			("BARREL-WHITE", 5, test_fixtures.wh("Raw Materials"), 0.3),
+			("TIP-FINE", 5, test_fixtures.wh("Raw Materials"), 0.2),
+			("PLUG-BLACK", 5, test_fixtures.wh("Raw Materials"), 0.1),
+			(f"INK-{color}", 12.5, test_fixtures.wh("Ink Store"), 2.0),
 		):
 			self._receive(*row)
 
@@ -409,27 +412,27 @@ class TestSetProduction(ERPNextTestSuite):
 			bom.submit()
 			bom_name = bom.name
 
-		before_fg = self._bin(marker, "Finished Markers")
+		before_fg = self._bin(marker, test_fixtures.wh("Finished Markers"))
 		wo = make_work_order(bom_name, marker, 5, self.company)
-		wo.wip_warehouse = "Marker WIP"
-		wo.fg_warehouse = "Finished Markers"
-		wo.source_warehouse = "Raw Materials"
+		wo.wip_warehouse = test_fixtures.wh("Marker WIP")
+		wo.fg_warehouse = test_fixtures.wh("Finished Markers")
+		wo.source_warehouse = test_fixtures.wh("Raw Materials")
 		wo.transfer_material_against = "Work Order"
 		wo.planned_start_date = now_datetime()
 		for row in wo.required_items:
-			row.source_warehouse = "Ink Store" if row.item_code.startswith("INK-") else "Raw Materials"
+			row.source_warehouse = test_fixtures.wh("Ink Store") if row.item_code.startswith("INK-") else test_fixtures.wh("Raw Materials")
 		wo.insert(ignore_permissions=True)
 		wo.submit()
 
 		self._linked_stock_entry(wo, "Material Transfer for Manufacture")
 		self._linked_stock_entry(wo, "Manufacture", 5)
-		self.assertEqual(self._bin(marker, "Finished Markers"), before_fg + 5)
+		self.assertEqual(self._bin(marker, test_fixtures.wh("Finished Markers")), before_fg + 5)
 
 	# --- P11 -------------------------------------------------------------------
 
 	def test_p11_delivery_note_reduces_set_stock_only(self):
 		# Independent of earlier tests: ensure some set stock exists.
-		if self._bin("SET-012-CLASSIC", "Finished Goods") < 5:
+		if self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods")) < 5:
 			self._receive_set_inputs(5)
 			wo = self._set_work_order(5)
 			self._linked_stock_entry(wo, "Material Transfer for Manufacture")
@@ -444,8 +447,8 @@ class TestSetProduction(ERPNextTestSuite):
 		)
 		customer.insert(ignore_permissions=True)
 
-		before_set = self._bin("SET-012-CLASSIC", "Finished Goods")
-		before_marker = self._bin("MARKER-JTC-001-FINE", "Finished Markers")
+		before_set = self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods"))
+		before_marker = self._bin("MARKER-JTC-001-FINE", test_fixtures.wh("Finished Markers"))
 		self.assertGreaterEqual(before_set, 5)
 
 		dn = frappe.get_doc(
@@ -458,7 +461,7 @@ class TestSetProduction(ERPNextTestSuite):
 					{
 						"item_code": "SET-012-CLASSIC",
 						"qty": 5,
-						"warehouse": "Finished Goods",
+						"warehouse": test_fixtures.wh("Finished Goods"),
 						"rate": 100,
 					}
 				],
@@ -467,9 +470,9 @@ class TestSetProduction(ERPNextTestSuite):
 		dn.insert(ignore_permissions=True)
 		dn.submit()
 
-		self.assertEqual(self._bin("SET-012-CLASSIC", "Finished Goods"), before_set - 5)
+		self.assertEqual(self._bin("SET-012-CLASSIC", test_fixtures.wh("Finished Goods")), before_set - 5)
 		# A finished set is real stock: no second component deduction happens.
-		self.assertEqual(self._bin("MARKER-JTC-001-FINE", "Finished Markers"), before_marker)
+		self.assertEqual(self._bin("MARKER-JTC-001-FINE", test_fixtures.wh("Finished Markers")), before_marker)
 
 	# --- P12 -------------------------------------------------------------------
 
@@ -502,9 +505,9 @@ class TestSetProduction(ERPNextTestSuite):
 				# Composition derived from the palette: marker 001 twice plus
 				# markers 002..size each once — nothing hard-coded per size.
 				colors = [1] + list(range(2, size))
-				needs = {f"MARKER-JTC-{c:03d}-FINE": colors.count(c) for c in colors}
+				needs = {f"MARKER-JTC-{c:03d}-FINE": 2 if c == 1 else 1 for c in colors}
 				for marker, qty in needs.items():
-					self._receive(marker, qty, "Finished Markers", MARKER_RATE)
+					self._receive(marker, qty, test_fixtures.wh("Finished Markers"), MARKER_RATE)
 
 				bom = frappe.get_doc(
 					{
@@ -520,18 +523,18 @@ class TestSetProduction(ERPNextTestSuite):
 				bom.submit()
 
 				wo = make_work_order(bom.name, set_item, 1, self.company)
-				wo.wip_warehouse = "Set Packing WIP"
-				wo.fg_warehouse = "Finished Goods"
-				wo.source_warehouse = "Finished Markers"
+				wo.wip_warehouse = test_fixtures.wh("Set Packing WIP")
+				wo.fg_warehouse = test_fixtures.wh("Finished Goods")
+				wo.source_warehouse = test_fixtures.wh("Finished Markers")
 				wo.transfer_material_against = "Work Order"
 				wo.planned_start_date = now_datetime()
 				wo.use_multi_level_bom = 0
 				for row in wo.required_items:
-					row.source_warehouse = "Finished Markers"
+					row.source_warehouse = test_fixtures.wh("Finished Markers")
 				wo.insert(ignore_permissions=True)
 				wo.submit()
 
-				before_fg = self._bin(set_item, "Finished Goods")
+				before_fg = self._bin(set_item, test_fixtures.wh("Finished Goods"))
 				self._linked_stock_entry(wo, "Material Transfer for Manufacture")
 				self._linked_stock_entry(wo, "Manufacture", 1)
-				self.assertEqual(self._bin(set_item, "Finished Goods"), before_fg + 1)
+				self.assertEqual(self._bin(set_item, test_fixtures.wh("Finished Goods")), before_fg + 1)

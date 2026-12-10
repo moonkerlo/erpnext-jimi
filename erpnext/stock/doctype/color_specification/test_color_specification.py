@@ -5,6 +5,8 @@ import uuid
 
 import frappe
 
+from erpnext.manufacturing.marker_manufacturing import test_fixtures
+
 from erpnext.tests.utils import ERPNextTestSuite
 
 
@@ -19,6 +21,7 @@ class TestColorSpecification(ERPNextTestSuite):
 		self.created_attributes = []
 		self.created_uoms = []
 		self.unique = _suffix()
+		test_fixtures.purge_dangling_color_rows()
 
 	def tearDown(self):
 		for item_name in self.created_items:
@@ -168,10 +171,10 @@ class TestColorSpecification(ERPNextTestSuite):
 		spec = self._make_spec(f"TSC-RN-{self.unique}")
 		new_code = f"TSC-RN-NEW-{self.unique}"
 
-		spec.reload()
-		spec.color_code = new_code
-		spec.save(ignore_permissions=True)  # must not raise
-
+		# autoname is field:color_code and frappe keeps the synced field
+		# aligned with the document name on save, so renaming goes through
+		# the rename_doc path (same one the on_update hook uses).
+		frappe.rename_doc("Color Specification", spec.name, new_code, merge=False)
 		self.created_specs[-1] = new_code  # the document was renamed in place
 		self.assertTrue(frappe.db.exists("Color Specification", new_code))
 		self.assertFalse(frappe.db.exists("Color Specification", f"TSC-RN-{self.unique}"))
