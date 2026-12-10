@@ -57,7 +57,9 @@ def claim_or_read_request(actor, operation, request_id, company=None, payload=No
 				"status": "Pending",
 			}
 		)
-		record.insert()
+		# actor is always the validated session user; link re-validation would
+		# otherwise depend on the caller's User-read permissions.
+		record.insert(ignore_links=True)
 	except frappe.DuplicateEntryError:
 		existing = frappe.db.get_value("JIMI Request", {"request_id": request_id}, fields, as_dict=True)
 		if not existing:
