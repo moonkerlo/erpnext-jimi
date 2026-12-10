@@ -1,0 +1,306 @@
+# Copyright (c) 2026, Jimi and Contributors
+# License: GNU General Public License v3. See license.txt
+"""Warehouse movement API (Step 04 §2): advisory preview and idempotent
+submission of standard Stock Entries, plus scoped transaction reads and the
+request-status probe for uncertain outcomes. No direct Bin/SLE writes; all
+stock effects flow through native documents under native permissions.
+"""
+
+import json
+
+import frappe
+from erpnext.stock.utils import get_stock_balance
+
+from ..common.contracts import LIST_LIMIT_DEFAULT, bounded_limit, validate_request_id
+from ..common.errors import JimiCodes, jimi_error
+from ..security import requests as jimi_requests
+from ..security.capabilities import require_company, require_warehouse, resolve_scope
+
+ALLOWED_PURPOSES = ("Material Receipt", "Material Issue", "Material Transfer")
+PAYLOAD_KEYS = {
+	"company", "purpose", "source_warehouse", "target_warehouse",
+	"lines", "reference", "remarks",
+}
+
+
+def _page(page):
+	try:
+		return max(0, int(page))
+	except (TypeError, ValueError):
+		return 0
+
+
+def _as_payload(payload):
+	if isinstance(payload, str):
+		try:
+			payload = json.loads(payload or "{}")
+		except ValueError:
+			jimi_error(JimiCodes.VALIDATION, "payload must be a JSON object")
+	if not isinstance(payload, dict):
+		jimi_error(JimiCodes.VALIDATION, "payload must be a JSON object")
+	unknown = set(payload) - PAYLOAD_KEYS
+	if unknown:
+		jimi_error(JimiCodes.VALIDATION, f"unsupported payload keys: {sorted(unknown)}")
+	return payload
+
+
+def _normalize(payload):
+	data = _as_payload(payload)
+	company = data.get("company")
+	purpose = data.get("purpose")
+	if not company:
+		jimi_error(JimiCodes.VALIDATION, "company is required")
+	if purpose not in ALLOWED_PURPOSES:
+		jimi_error(JimiCodes.VALIDATION, f"purpose must be one of: {', '.join(ALLOWED_PURPOSES)}")
+	source, target = data.get("source_warehouse"), data.get("target_warehouse")
+	if purpose == "Material Receipt" and not target:
+		jimi_error(JimiCodes.VALIDATION, "target_warehouse is required for Material Receipt")
+	if purpose == "Material Issue" and not source:
+		jimi_error(JimiCodes.VALIDATION, "source_warehouse is required for Material Issue")
+	if purpose == "Material Transfer" and (not source or not target):
+		jimi_error(JimiCodes.VALIDATION, "source_warehouse and target_warehouse are required for Material Transfer")
+	if purpose == "Material Transfer" and source == target:
+		jimi_error(JimiCodes.VALIDATION, "source and target warehouse must differ for Material Transfer")
+	lines = data.get("lines")
+	if not isinstance(lines, list) or not lines:
+		jimi_error(JimiCodes.VALIDATION, "lines must be a non-empty list")
+	seen = set()
+	for line in lines:
+		if not isinstance(line, dict) or not line.get("item_code"):
+			jimi_error(JimiCodes.VALIDATION, "every line needs an item_code")
+		code = line["item_code"]
+		if code in seen:
+			jimi_error(JimiCodes.VALIDATION, f"duplicate line for item {code}")
+		seen.add(code)
+		qty = line.get("qty")
+		if isinstance(qty, bool) or not isinstance(qty, (int, float)) or qty <= 0:
+			jimi_error(JimiCodes.VALIDATION, f"qty for {code} must be a positive number")
+	return {
+		"company": company, "purpose": purpose,
+		"source_warehouse": source, "target_warehouse": target,
+		"lines": lines, "reference": data.get("reference"),
+		"remarks": data.get("remarks") or "",
+	}
+
+
+def _check_scope(user, data):
+	require_company(user, data["company"])
+
+	def belongs(warehouse):
+		if frappe.db.get_value("Warehouse", warehouse, "company") != data["company"]:
+			jimi_error(JimiCodes.SCOPE_DENIED, f"warehouse '{warehouse}' does not belong to company '{data['company']}'")
+
+	if data["purpose"] == "Material Receipt":
+		require_warehouse(user, data["target_warehouse"])
+		belongs(data["target_warehouse"])
+	elif data["purpose"] == "Material Issue":
+		require_warehouse(user, data["source_warehouse"])
+		belongs(data["source_warehouse"])
+	else:
+		require_warehouse(user, data["source_warehouse"])
+		require_warehouse(user, data["target_warehouse"])
+		belongs(data["source_warehouse"])
+		belongs(data["target_warehouse"])
+
+
+def _line_issues(data):
+	"""[(message, blocking)] — server-side validation of every movement line."""
+	issues = []
+	allow_negative = frappe.db.get_single_value("Stock Settings", "allow_negative_stock")
+	for line in data["lines"]:
+		code = line["item_code"]
+		if not frappe.db.exists("Item", code):
+			issues.append((f"item '{code}' does not exist", True))
+			continue
+		item = frappe.get_doc("Item", code)
+		if item.disabled:
+			issues.append((f"item '{code}' is disabled", True))
+			continue
+		if not item.is_stock_item:
+			issues.append((f"item '{code}' is not a stock item", True))
+			continue
+		uom = line.get("uom") or item.stock_uom
+		if uom != item.stock_uom:
+			issues.append((f"item '{code}' moves in stock UOM '{item.stock_uom}' only in R1", True))
+			continue
+		if data["purpose"] in ("Material Issue", "Material Transfer"):
+			available = get_stock_balance(code, data["source_warehouse"])
+			if available < line["qty"] and not allow_negative:
+				issues.append((
+					f"insufficient stock for '{code}' at '{data['source_warehouse']}' "
+					f"(available {available:g}, requested {line['qty']:g})",
+					True,
+				))
+	return issues
+
+
+def _build_stock_entry(data):
+	ste = frappe.get_doc(
+		{
+			"doctype": "Stock Entry",
+			"stock_entry_type": data["purpose"],
+			"purpose": data["purpose"],
+			"company": data["company"],
+		}
+	)
+	if data["purpose"] == "Material Receipt":
+		ste.set_warehouse = data["target_warehouse"]
+	elif data["purpose"] == "Material Issue":
+		ste.from_warehouse = data["source_warehouse"]
+	else:
+		ste.from_warehouse = data["source_warehouse"]
+		ste.set_warehouse = data["target_warehouse"]
+	for line in data["lines"]:
+		item = frappe.get_doc("Item", line["item_code"])
+		row = {"item_code": item.name, "qty": line["qty"], "stock_uom": item.stock_uom}
+		if data["purpose"] == "Material Receipt":
+			row["t_warehouse"] = data["target_warehouse"]
+		elif data["purpose"] == "Material Issue":
+			row["s_warehouse"] = data["source_warehouse"]
+		else:
+			row["s_warehouse"] = data["source_warehouse"]
+			row["t_warehouse"] = data["target_warehouse"]
+		ste.append("items", row)
+	if data.get("remarks"):
+		ste.remarks = data["remarks"]
+	return ste
+
+
+@frappe.whitelist()
+def preview_movement(payload):
+	"""Advisory only: normalized draft, warnings, no stock write, no reservation."""
+	user = frappe.session.user
+	data = _normalize(payload)
+	_check_scope(user, data)
+	issues = _line_issues(data)
+	blocking = [m for m, flagged in issues if flagged]
+	if blocking:
+		jimi_error(JimiCodes.VALIDATION, "; ".join(blocking))
+	warnings = [m for m, flagged in issues if not flagged]
+	return {
+		"preview": {
+			"company": data["company"], "purpose": data["purpose"],
+			"source_warehouse": data["source_warehouse"], "target_warehouse": data["target_warehouse"],
+			"lines": [
+				{"item_code": l["item_code"], "qty": l["qty"],
+				 "stock_uom": frappe.db.get_value("Item", l["item_code"], "stock_uom")}
+				for l in data["lines"]
+			],
+		},
+		"warnings": warnings,
+		"as_of": frappe.utils.now(),
+	}
+
+
+@frappe.whitelist()
+def submit_movement(payload, request_id=None):
+	"""Idempotent submission of a native, submitted Stock Entry."""
+	user = frappe.session.user
+	if not request_id:
+		jimi_error(JimiCodes.VALIDATION, "request_id is required")
+	request_id = validate_request_id(request_id)
+	data = _normalize(payload)
+	record, replayed = jimi_requests.claim_or_read_request(
+		user, "warehouse.submit_movement", request_id,
+		company=data["company"], payload={"movement": data},
+	)
+	if replayed:
+		_check_scope(user, data)  # re-authorize on replay
+		if record.status == "Committed":
+			return {
+				"doctype": record.result_doctype, "name": record.result_name,
+				"docstatus": frappe.db.get_value(record.result_doctype, record.result_name, "docstatus"),
+				"request_id": request_id,
+			}
+		return {"doctype": "Stock Entry", "name": None, "request_id": request_id, "pending": True}
+	_check_scope(user, data)
+	issues = _line_issues(data)
+	if issues:
+		jimi_error(JimiCodes.VALIDATION, "; ".join(m for m, _ in issues))
+	ste = _build_stock_entry(data)
+	ste.insert()
+	ste.submit()
+	jimi_requests.commit_request(record, "Stock Entry", ste.name)
+	return {"doctype": "Stock Entry", "name": ste.name, "docstatus": ste.docstatus, "request_id": request_id}
+
+
+@frappe.whitelist()
+def list_transactions(company, purpose=None, warehouse=None, page=0):
+	require_company(frappe.session.user, company)
+	scope = resolve_scope(frappe.session.user)
+	limit = bounded_limit(LIST_LIMIT_DEFAULT)
+	filters = {"company": company, "purpose": ["in", list(ALLOWED_PURPOSES)], "docstatus": ["in", [0, 1]]}
+	if purpose:
+		filters["purpose"] = purpose
+	candidates = frappe.get_all(
+		"Stock Entry", filters=filters, fields=["name"], order_by="creation desc", limit=200,
+	)
+	allowed = set(scope["warehouses"])
+	rows = []
+	for cand in candidates:
+		doc = frappe.get_doc("Stock Entry", cand.name)
+		touches = {w for w in (doc.from_warehouse, doc.set_warehouse,
+			*(r.s_warehouse for r in doc.items), *(r.t_warehouse for r in doc.items)) if w}
+		if warehouse:
+			if warehouse not in touches:
+				continue
+		elif not (touches & allowed):
+			continue
+		rows.append({
+			"name": doc.name, "purpose": doc.purpose, "docstatus": doc.docstatus,
+			"creation": str(doc.creation), "remarks": doc.remarks,
+			"warehouses": sorted(touches),
+		})
+		if len(rows) > _page(page) * limit + limit:
+			break
+	has_more = len(rows) > _page(page) * limit + limit
+	rows = rows[_page(page) * limit: _page(page) * limit + limit]
+	total = frappe.db.count("Stock Entry", {"company": company, "purpose": ["in", list(ALLOWED_PURPOSES)]})
+	return {"rows": rows, "total": total, "has_more": has_more,
+			"as_of": frappe.utils.now(), "limit": limit}
+
+
+@frappe.whitelist()
+def transaction_detail(name):
+	doc = frappe.get_doc("Stock Entry", name)
+	scope = resolve_scope(frappe.session.user)
+	require_company(frappe.session.user, doc.company)
+	touches = {w for w in (doc.from_warehouse, doc.set_warehouse,
+		*(r.s_warehouse for r in doc.items), *(r.t_warehouse for r in doc.items)) if w}
+	if not (touches & set(scope["warehouses"])):
+		jimi_error(JimiCodes.SCOPE_DENIED, "transaction is outside the user's warehouse scope")
+	data = {
+		"name": doc.name, "purpose": doc.purpose, "docstatus": doc.docstatus,
+		"company": doc.company, "remarks": doc.remarks,
+		"from_warehouse": doc.from_warehouse, "set_warehouse": doc.set_warehouse,
+		"posting_date": str(doc.posting_date) if doc.posting_date else None,
+		"items": [
+			{"item_code": r.item_code, "qty": r.qty, "stock_uom": r.stock_uom} for r in doc.items
+		],
+	}
+	if "valuation.read" in scope["capabilities"]:
+		data["items"] = [
+			{**row, "basic_rate": r.get("basic_rate")}
+			for row, r in zip(data["items"], doc.items)
+		]
+	return data
+
+
+@frappe.whitelist()
+def request_status(operation, request_id):
+	"""Uncertain-outcome probe; never reveals another user's record."""
+	record = frappe.db.get_value(
+		"JIMI Request",
+		{"request_id": request_id, "actor": frappe.session.user, "operation": operation},
+		["status", "result_doctype", "result_name"],
+		as_dict=True,
+	)
+	if not record:
+		return {"confirmed": False, "reference": None}
+	confirmed = record.status == "Committed"
+	return {
+		"confirmed": confirmed,
+		"reference": (
+			{"doctype": record.result_doctype, "name": record.result_name} if confirmed else None
+		),
+	}
