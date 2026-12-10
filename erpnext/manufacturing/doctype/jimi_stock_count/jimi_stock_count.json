@@ -1,0 +1,33 @@
+{
+ "actions": [],
+ "creation": "2026-12-10 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["company", "warehouse", "observed_at", "status", "counts", "reviewer", "return_reason", "reconciliation"],
+ "fields": [
+  {"fieldname": "company", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "Company", "options": "Company", "reqd": 1},
+  {"fieldname": "warehouse", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "Warehouse", "options": "Warehouse", "reqd": 1},
+  {"fieldname": "observed_at", "fieldtype": "Datetime", "in_list_view": 1, "label": "Observed At", "reqd": 1},
+  {"default": "Draft", "fieldname": "status", "fieldtype": "Select", "in_list_view": 1, "in_standard_filter": 1, "label": "Status", "options": "Draft\nReturned\nApproved"},
+  {"fieldname": "counts", "fieldtype": "Table", "label": "Counts", "options": "JIMI Stock Count Line", "reqd": 1},
+  {"fieldname": "reviewer", "fieldtype": "Link", "label": "Reviewer", "options": "User", "read_only": 1},
+  {"fieldname": "return_reason", "fieldtype": "Data", "label": "Return Reason", "read_only": 1},
+  {"fieldname": "reconciliation", "fieldtype": "Link", "label": "Reconciliation", "options": "Stock Reconciliation", "read_only": 1}
+ ],
+ "links": [],
+ "modified": "2026-12-10 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Manufacturing",
+ "name": "JIMI Stock Count",
+ "naming_rule": "By numbering",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 0, "export": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1},
+  {"create": 1, "delete": 0, "export": 1, "read": 1, "report": 1, "role": "JIMI Admin", "write": 1},
+  {"create": 1, "delete": 0, "export": 1, "read": 1, "report": 1, "role": "JIMI Warehouse", "write": 1},
+  {"delete": 0, "export": 1, "read": 1, "report": 1, "role": "JIMI PMC", "write": 0}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 1
+}

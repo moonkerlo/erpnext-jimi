@@ -14,7 +14,7 @@ from erpnext.stock.utils import get_stock_balance
 from ..common.contracts import LIST_LIMIT_DEFAULT, bounded_limit, validate_request_id
 from ..common.errors import JimiCodes, jimi_error
 from ..security import requests as jimi_requests
-from ..security.capabilities import require_company, require_warehouse, resolve_scope
+from ..security.capabilities import require_capability, require_company, require_warehouse, resolve_scope
 
 ALLOWED_PURPOSES = ("Material Receipt", "Material Issue", "Material Transfer")
 PAYLOAD_KEYS = {
@@ -304,3 +304,196 @@ def request_status(operation, request_id):
 			{"doctype": record.result_doctype, "name": record.result_name} if confirmed else None
 		),
 	}
+
+
+# ---- Count workflow (JIMI Stock Count + standard reconciliation handoff) ----
+
+
+def _count_create_scope(user, company, warehouse):
+	require_capability(user, "count.enter")
+	require_company(user, company)
+	require_warehouse(user, warehouse)
+
+
+def _count_review_scope(user, doc):
+	require_capability(user, "count.review")
+	require_company(user, doc.company)
+	require_warehouse(user, doc.warehouse)
+	if doc.status not in ("Draft", "Returned"):
+		jimi_error(JimiCodes.VALIDATION, f"count '{doc.name}' is not reviewable in status '{doc.status}'")
+
+
+@frappe.whitelist()
+def save_count(company, warehouse, rows, observed_at=None, request_id=None):
+	"""Restricted count draft; no ledger effect. Idempotent per request_id."""
+	user = frappe.session.user
+	if not request_id:
+		jimi_error(JimiCodes.VALIDATION, "request_id is required")
+	request_id = validate_request_id(request_id)
+	_count_create_scope(user, company, warehouse)
+	if isinstance(rows, str):
+		rows = json.loads(rows or "[]")
+	if not isinstance(rows, list) or not rows:
+		jimi_error(JimiCodes.VALIDATION, "rows must be a non-empty list of {item_code, counted_qty}")
+	record, replayed = jimi_requests.claim_or_read_request(
+		user, "warehouse.save_count", request_id, company=company,
+		payload={"company": company, "warehouse": warehouse, "rows": rows, "observed_at": str(observed_at or "")},
+	)
+	if replayed:
+		if record.status == "Committed":
+			return {"doctype": "JIMI Stock Count", "name": record.result_name, "request_id": request_id}
+		return {"doctype": "JIMI Stock Count", "name": None, "request_id": request_id, "pending": True}
+	count = frappe.get_doc(
+		{
+			"doctype": "JIMI Stock Count",
+			"company": company,
+			"warehouse": warehouse,
+			"observed_at": observed_at or frappe.utils.now(),
+			"status": "Draft",
+		}
+	)
+	seen = set()
+	for row in rows:
+		code = (row or {}).get("item_code")
+		qty = (row or {}).get("counted_qty")
+		if not code or code in seen:
+			jimi_error(JimiCodes.VALIDATION, "each row needs a unique item_code")
+		seen.add(code)
+		if not frappe.db.exists("Item", code):
+			jimi_error(JimiCodes.VALIDATION, f"item '{code}' does not exist")
+		item = frappe.get_doc("Item", code)
+		if isinstance(qty, bool) or not isinstance(qty, (int, float)) or qty < 0:
+			jimi_error(JimiCodes.VALIDATION, f"counted_qty for '{code}' must be a non-negative number")
+		count.append(
+			"counts",
+			{
+				"item_code": code,
+				"counted_qty": qty,
+				"uom": item.stock_uom,
+				"system_qty_at_count": get_stock_balance(code, warehouse),
+			},
+		)
+	count.insert()
+	jimi_requests.commit_request(record, "JIMI Stock Count", count.name)
+	return {"doctype": "JIMI Stock Count", "name": count.name, "request_id": request_id}
+
+
+@frappe.whitelist()
+def list_counts(company, warehouse=None, page=0):
+	user = frappe.session.user
+	require_capability(user, "count.read")
+	require_company(user, company)
+	filters = {"company": company}
+	if warehouse:
+		require_warehouse(user, warehouse)
+		filters["warehouse"] = warehouse
+	limit = bounded_limit(LIST_LIMIT_DEFAULT)
+	rows = frappe.get_all(
+		"JIMI Stock Count", filters=filters,
+		fields=["name", "warehouse", "observed_at", "status", "reviewer"],
+		limit_start=_page(page) * limit, limit=limit + 1, order_by="creation desc",
+	)
+	has_more = len(rows) > limit
+	return {
+		"rows": rows[:limit], "total": frappe.db.count("JIMI Stock Count", filters),
+		"has_more": has_more, "as_of": frappe.utils.now(), "limit": limit,
+	}
+
+
+@frappe.whitelist()
+def count_detail(name):
+	doc = frappe.get_doc("JIMI Stock Count", name)
+	user = frappe.session.user
+	require_capability(user, "count.read")
+	require_company(user, doc.company)
+	require_warehouse(user, doc.warehouse)
+	return {
+		"name": doc.name, "company": doc.company, "warehouse": doc.warehouse,
+		"observed_at": str(doc.observed_at), "status": doc.status, "reviewer": doc.reviewer,
+		"return_reason": doc.return_reason, "reconciliation": doc.reconciliation or None,
+		"counts": [
+			{"item_code": r.item_code, "counted_qty": r.counted_qty, "uom": r.uom,
+			 "system_qty_at_count": r.system_qty_at_count}
+			for r in doc.counts
+		],
+	}
+
+
+@frappe.whitelist()
+def return_count(name, reason=None, expected_modified=None, request_id=None):
+	user = frappe.session.user
+	if not request_id:
+		jimi_error(JimiCodes.VALIDATION, "request_id is required")
+	request_id = validate_request_id(request_id)
+	doc = frappe.get_doc("JIMI Stock Count", name)
+	_count_review_scope(user, doc)
+	if expected_modified and str(doc.modified) != str(expected_modified):
+		jimi_error(JimiCodes.STALE_REVISION, "count changed since load; reload and retry")
+	record, replayed = jimi_requests.claim_or_read_request(
+		user, "warehouse.return_count", request_id, company=doc.company,
+		payload={"count": name, "reason": reason or ""},
+	)
+	if replayed:
+		if record.status == "Committed":
+			return {"doctype": "JIMI Stock Count", "name": name, "status": doc.status, "request_id": request_id}
+		return {"doctype": "JIMI Stock Count", "name": None, "request_id": request_id, "pending": True}
+	if not reason:
+		jimi_error(JimiCodes.VALIDATION, "reason is required to return a count")
+	doc.status = "Returned"
+	doc.reviewer = user
+	doc.return_reason = reason
+	doc.save()
+	jimi_requests.commit_request(record, "JIMI Stock Count", doc.name)
+	return {"doctype": "JIMI Stock Count", "name": name, "status": doc.status, "request_id": request_id}
+
+
+@frappe.whitelist()
+def approve_count(name, expected_modified=None, request_id=None):
+	"""Admin review: staleness guard, then one standard submitted reconciliation."""
+	user = frappe.session.user
+	if not request_id:
+		jimi_error(JimiCodes.VALIDATION, "request_id is required")
+	request_id = validate_request_id(request_id)
+	doc = frappe.get_doc("JIMI Stock Count", name)
+	_count_review_scope(user, doc)
+	if expected_modified and str(doc.modified) != str(expected_modified):
+		jimi_error(JimiCodes.STALE_REVISION, "count changed since load; reload and retry")
+	record, replayed = jimi_requests.claim_or_read_request(
+		user, "warehouse.approve_count", request_id, company=doc.company, payload={"count": name},
+	)
+	if replayed:
+		if record.status == "Committed":
+			return {"doctype": "JIMI Stock Count", "name": name, "reconciliation": doc.reconciliation, "request_id": request_id}
+		return {"doctype": "JIMI Stock Count", "name": None, "request_id": request_id, "pending": True}
+	for row in doc.counts:
+		current = get_stock_balance(row.item_code, doc.warehouse)
+		if current != row.system_qty_at_count:
+			jimi_error(
+				JimiCodes.STALE_REVISION,
+				f"count is stale for '{row.item_code}' (system qty changed since counting); recount required",
+			)
+	purpose_opts = [o for o in (frappe.get_meta("Stock Reconciliation").get_field("purpose").options or "").split("\n") if o]
+	purpose = "Stock Reconciliation" if "Stock Reconciliation" in purpose_opts else (purpose_opts[0] if purpose_opts else "Stock Reconciliation")
+	warehouse_field = "warehouse" if any(f.fieldname == "warehouse" for f in frappe.get_meta("Stock Reconciliation Item").fields) else None
+	recon = frappe.get_doc(
+		{
+			"doctype": "Stock Reconciliation",
+			"company": doc.company,
+			"purpose": purpose,
+			"posting_date": frappe.utils.today(),
+			"posting_time": frappe.utils.nowtime(),
+		}
+	)
+	for row in doc.counts:
+		entry = {"item_code": row.item_code, "qty": row.counted_qty}
+		if warehouse_field:
+			entry[warehouse_field] = doc.warehouse
+		recon.append("items", entry)
+	recon.insert()
+	recon.submit()
+	doc.reconciliation = recon.name
+	doc.status = "Approved"
+	doc.reviewer = user
+	doc.save()
+	jimi_requests.commit_request(record, "JIMI Stock Count", doc.name)
+	return {"doctype": "JIMI Stock Count", "name": name, "reconciliation": recon.name, "request_id": request_id}
