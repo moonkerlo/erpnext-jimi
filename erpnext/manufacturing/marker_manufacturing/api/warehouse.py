@@ -485,7 +485,20 @@ def approve_count(name, expected_modified=None, request_id=None):
 		}
 	)
 	for row in doc.counts:
-		entry = {"item_code": row.item_code, "qty": row.counted_qty}
+		rate_rows = frappe.db.sql(
+			"select valuation_rate from `tabStock Ledger Entry` "
+			"where item_code=%s and warehouse=%s and is_cancelled=0 "
+			"order by posting_date desc, posting_time desc, name desc limit 1",
+			(row.item_code, doc.warehouse),
+			pluck="valuation_rate",
+		)
+		current_rate = float(rate_rows[0]) if rate_rows and rate_rows[0] is not None else 0.0
+		entry = {
+			"item_code": row.item_code,
+			"qty": row.counted_qty,
+			"valuation_rate": current_rate,
+			"allow_zero_valuation_rate": 1 if not current_rate else 0,
+		}
 		if warehouse_field:
 			entry[warehouse_field] = doc.warehouse
 		recon.append("items", entry)
