@@ -1,0 +1,35 @@
+{
+ "actions": [],
+ "creation": "2026-12-10 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["request_id", "actor", "operation", "company", "payload_hash", "status", "result_doctype", "result_name"],
+ "fields": [
+  {"fieldname": "request_id", "fieldtype": "Data", "in_list_view": 1, "label": "Request ID", "no_copy": 1, "reqd": 1, "unique": 1},
+  {"fieldname": "actor", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "Actor", "options": "User", "reqd": 1},
+  {"fieldname": "operation", "fieldtype": "Data", "in_list_view": 1, "in_standard_filter": 1, "label": "Operation", "reqd": 1},
+  {"fieldname": "company", "fieldtype": "Link", "in_standard_filter": 1, "label": "Company", "options": "Company"},
+  {"fieldname": "payload_hash", "fieldtype": "Data", "label": "Payload Hash", "no_copy": 1},
+  {"default": "Pending", "fieldname": "status", "fieldtype": "Select", "in_list_view": 1, "in_standard_filter": 1, "label": "Status", "options": "Pending\nCommitted"},
+  {"fieldname": "result_doctype", "fieldtype": "Data", "label": "Result DocType"},
+  {"fieldname": "result_name", "fieldtype": "Data", "label": "Result Name"}
+ ],
+ "links": [],
+ "modified": "2026-12-10 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Manufacturing",
+ "name": "JIMI Request",
+ "naming_rule": "By numbering",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 0, "export": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1},
+  {"create": 1, "delete": 0, "export": 1, "read": 1, "report": 1, "role": "JIMI Admin", "write": 1},
+  {"create": 1, "delete": 0, "export": 1, "read": 1, "report": 1, "role": "JIMI PMC", "write": 1},
+  {"create": 1, "delete": 0, "export": 1, "read": 1, "report": 1, "role": "JIMI Warehouse", "write": 1},
+  {"create": 1, "delete": 0, "export": 1, "read": 1, "report": 1, "role": "JIMI Workshop Supervisor", "write": 1}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "title_field": "request_id",
+ "track_changes": 1
+}

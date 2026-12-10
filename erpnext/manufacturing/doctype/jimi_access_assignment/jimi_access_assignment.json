@@ -1,0 +1,29 @@
+{
+ "actions": [],
+ "creation": "2026-12-10 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["user", "company", "warehouses", "capabilities", "enabled"],
+ "fields": [
+  {"fieldname": "user", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "User", "options": "User", "reqd": 1},
+  {"fieldname": "company", "fieldtype": "Link", "in_list_view": 1, "in_standard_filter": 1, "label": "Company", "options": "Company", "reqd": 1},
+  {"fieldname": "warehouses", "fieldtype": "Data", "label": "Warehouses", "description": "Comma-separated warehouse names; validated against company scope on resolve"},
+  {"fieldname": "capabilities", "fieldtype": "Data", "label": "Capabilities", "description": "Comma-separated tokens validated against the frozen R1 capability list"},
+  {"default": "1", "fieldname": "enabled", "fieldtype": "Check", "in_list_view": 1, "in_standard_filter": 1, "label": "Enabled"}
+ ],
+ "links": [],
+ "modified": "2026-12-10 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Manufacturing",
+ "name": "JIMI Access Assignment",
+ "naming_rule": "By numbering",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "export": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1},
+  {"delete": 0, "export": 1, "read": 1, "report": 1, "role": "JIMI Admin", "share": 0, "write": 0}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "title_field": "user",
+ "track_changes": 1
+}
