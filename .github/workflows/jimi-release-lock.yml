@@ -1,0 +1,98 @@
+name: JIMI release lock
+
+on:
+  pull_request:
+    branches: [version-16]
+  push:
+    branches: [version-16]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jimi-release-lock-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Locked build and R1A Block 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CI: 'true'
+      JIMI_TEST_SITE: test_jimi.localhost
+      GIT_TERMINAL_PROMPT: '0'
+      UV_HTTP_TIMEOUT: '120'
+      HELPER: apps/erpnext/.github/helper/jimi
+    steps:
+      - name: Check out the event candidate with ancestry
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: apps/erpnext
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate the fork, policy and approved baseline
+        id: lock
+        run: |
+          framework=$(python3 "$HELPER/release_lock.py" resolve)
+          echo "frappe=$framework" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the exact locked framework
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: frappe/frappe
+          ref: ${{ steps.lock.outputs.frappe }}
+          path: apps/frappe
+          persist-credentials: false
+
+      - name: Verify both checkouts and test the lock checks
+        run: |
+          python3 "$HELPER/release_lock.py" sources
+          python3 "$HELPER/test_release_lock.py" -v
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+
+      - name: Install runner tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libmariadb-dev \
+            libmariadb-dev-compat mariadb-server-core mariadb-client redis-server redis-tools \
+            libpango-1.0-0 libpangoft2-1.0-0 python3-venv
+          python3 -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install uv==0.11.14
+          npm install --prefix "$RUNNER_TEMP/tools" --no-audit --no-fund yarn@1.22.22
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/tools/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Install the two checked-out apps and their test dependencies
+        run: |
+          uv venv --python 3.14.5 env
+          uv pip install --python env/bin/python -e 'apps/frappe[test]' -e apps/erpnext \
+            responses==0.23.1 watchdog~=6.0.0
+          uv pip check --python env/bin/python
+          for dir in apps/frappe apps/erpnext apps/erpnext/banking apps/erpnext/islands; do
+            yarn --cwd "$dir" install --frozen-lockfile --non-interactive --ignore-scripts
+          done
+          yarn --cwd apps/erpnext/islands run postinstall
+
+      - name: Build once, verify before migration and run the seven modules
+        run: bash "$HELPER/run.sh"
+
+      - name: Retain only the candidate record and test results
+        if: ${{ always() && hashFiles('evidence/build.json') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: jimi-lock-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            evidence/build.json
+            evidence/installed.json
+            evidence/block1.json
+          if-no-files-found: error
+          retention-days: 14

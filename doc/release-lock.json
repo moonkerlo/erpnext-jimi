@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "documentation_package": {
+    "name": "JIMI-ERP",
+    "version": "7.5",
+    "date": "2026-12-22",
+    "status": "draft_for_approval",
+    "edition": "standard_engineering"
+  },
+  "operating_scope": {
+    "operating_companies": 1,
+    "internal_divisions": [
+      "JM",
+      "FU"
+    ],
+    "multi_company_in_scope": false
+  },
+  "runtime_baseline": {
+    "erpnext": {
+      "version": "16.62.0",
+      "repository": "https://github.com/moonkerlo/erpnext-jimi",
+      "branch": "version-16",
+      "commit": "fa53108119b950c810d33eedb9190e231469e701",
+      "source_audit_date": "2026-12-15",
+      "notes": "Pinned fork baseline; stock upstream ERPNext images with the same version string fail preflight."
+    },
+    "frappe": {
+      "version": "16.62.0",
+      "repository": "https://github.com/frappe/frappe",
+      "commit": "3a3434b95006c233d69641258436151c1b7a244c",
+      "notes": "Keep Frappe unchanged across web, workers, scheduler, migration job and acceptance."
+    }
+  },
+  "preflight_policy": {
+    "require_matching_commit_and_build_digest": true,
+    "legacy_compose_certified": false,
+    "live_upgrade_authorized": false
+  }
+}
